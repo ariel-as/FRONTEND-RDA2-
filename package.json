@@ -16,7 +16,7 @@
     "humo": "node pruebas/prueba-humo.mjs"
   },
   "devDependencies": {
-    "axe-core": "4.10.3",
+    "axe-core": "4.14.1",
     "playwright": "1.65.1"
   }
 }
