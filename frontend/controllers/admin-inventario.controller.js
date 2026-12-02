@@ -295,7 +295,7 @@ enlazarBoton('[data-ajustar]', 'inventario:gestionar', async () => {
       const obs = form.querySelector('[name="observacion"]');
       if (obs) obs.placeholder = 'Ej.: 1 unidad en mal estado, envase roto';
       const fecha = form.querySelector('[name="fechaCaducidad"]');
-      if (fecha) fecha.min = hoyIso();
+      if (fecha) { fecha.min = hoyIso(); fecha.dataset.mensajeRango = 'La fecha de caducidad no puede estar en el pasado.'; }
       const actualizar = () => {
         const producto = productos.find((p) => String(p.id) === String(form.querySelector('[name="productoId"]')?.value));
         const mostrar = Number(form.querySelector('[name="cantidad"]')?.value) > 0 && Boolean(producto) && esFefo(producto);
