@@ -5,6 +5,7 @@ import { escapar, imagenProductoHtml, urlImagenValida, rutaArchivo } from '../vi
 import { imagenProducto, rutaImagen } from '../models/presentacion.model.js';
 import { stockTexto, caducidadProductoHtml, esFefo } from '../views/lista-api.view.js';
 import { paginacionAdmin } from '../views/admin.view.js';
+import { comprasModel } from '../models/fase2.model.js';
 
 const s = (x)=>document.querySelector(x);
 const money = (n)=> `$${Number(n||0).toFixed(2)}`;
@@ -13,6 +14,22 @@ let totalPages = 1;
 let orden = 'caducidad';
 let productosListados = [];
 const respaldoProducto = (id) => rutaImagen(imagenProducto(id));
+// Producto nuevo desde el catálogo del proveedor (A3): el mismo formulario, sin precio de venta y con el costo pactado.
+const PROVEEDOR_NUEVO = new URLSearchParams(location.search).get('nuevoDeProveedor') || '';
+const FUERA_DE_CATALOGO = ['precio', 'stock', 'motivoAjuste', 'fechaCaducidad', 'publicarWeb', 'estado'];
+function aplicarModoCatalogo(activo){
+  const f=s('#formulario-producto'); if(!f) return;
+  FUERA_DE_CATALOGO.forEach((nombre) => { const el=f.querySelector(`[name="${nombre}"]`); if(!el) return; el.disabled=activo; const col=el.closest('[class*="col-"]'); if(col && !col.hasAttribute('data-campo-caducidad')) col.hidden=activo; });
+  if(activo) f.dataset.modo='catalogo';
+  actualizarCaducidad();
+  f.querySelectorAll('[data-campo-catalogo]').forEach((col) => { col.hidden=!activo; col.querySelectorAll('input').forEach((el) => { el.disabled=!activo; }); });
+  const costo=f.querySelector('#costoUnit'); const etiqueta=f.querySelector('label[for="costoUnit"]');
+  if(costo){ costo.required=activo; costo.min=activo?'0':''; }
+  if(etiqueta) etiqueta.textContent = activo ? 'Costo pactado (sin IVA) *' : 'Costo unitario';
+  const aviso=s('[data-aviso-catalogo]');
+  if(aviso){ aviso.hidden=!activo; aviso.innerHTML = activo ? `Se crea con stock 0, sin publicar en la web y con precio de venta igual al costo pactado (temporal). <a href="compras.html?catalogo=${encodeURIComponent(PROVEEDOR_NUEVO)}">Volver al catálogo del proveedor</a>` : ''; }
+  if(activo){ f.dataset.modo='catalogo'; s('#titulo-form').textContent=`Producto nuevo del proveedor ${PROVEEDOR_NUEVO}`; }
+}
 
 export async function iniciarProductosAdmin(){
   if (document.body.dataset.pagina !== 'productos-admin') return;
@@ -31,6 +48,7 @@ export async function iniciarProductosAdmin(){
   s('#filtro-estado')?.addEventListener('change', ()=>{ pagina = 1; listar(); });
   s('#filtro-orden')?.addEventListener('change', ()=>{ pagina = 1; orden = s('#filtro-orden')?.value || 'caducidad'; listar(); });
   s('#controlaCaducidad')?.addEventListener('change', actualizarCaducidad);
+  if (PROVEEDOR_NUEVO) { aplicarModoCatalogo(true); s('#nombre')?.focus(); }
 }
 
 async function cargarCategorias(){
@@ -55,7 +73,8 @@ async function cargarUnidades(){
 
 function actualizarCaducidad(){
   const activa = Boolean(s('#controlaCaducidad')?.checked);
-  document.querySelectorAll('[data-campo-caducidad]').forEach((nodo) => { nodo.hidden = !activa; });
+  const catalogo = s('#formulario-producto')?.dataset.modo === 'catalogo';
+  document.querySelectorAll('[data-campo-caducidad]').forEach((nodo) => { nodo.hidden = !activa || (catalogo && Boolean(nodo.querySelector('#fechaCaducidad'))); });
 }
 
 async function listar(){
@@ -97,6 +116,7 @@ function resetForm(){
   const unidad = f.querySelector('#unidadMedidaId');
   if (unidad) unidad.value = 'UND';
   s('#titulo-form').textContent='Agregar producto';
+  aplicarModoCatalogo(false);
   actualizarCaducidad();
   actualizarVistaImagen();
 }
@@ -129,6 +149,22 @@ function val(f,name){ const el=f.querySelector(`[name="${name}"]`); if(!el) retu
 
 async function onSubmit(e){
   e.preventDefault(); const f=e.currentTarget; const region=s('#mensaje-productos');
+  if (f.dataset.modo==='catalogo') {
+    const datos = { id: val(f,'id'), nombre: val(f,'nombre'), categoriaId: val(f,'categoriaId'), unidadMedidaId: val(f,'unidadMedidaId')||'UND', contenido: val(f,'contenido'), talla: val(f,'talla'), descripcion: val(f,'descripcion'),
+      stockMin: val(f,'stockMin')!==undefined?Number(val(f,'stockMin')):undefined, pagaIva: val(f,'pagaIva'), controlaCaducidad: val(f,'controlaCaducidad'), diasAlertaCad: val(f,'diasAlertaCad')?Number(val(f,'diasAlertaCad')):undefined,
+      imagenUrl: urlImagenValida(f.querySelector('#imagenUrl')?.value || '') ?? undefined,
+      costoUnit: val(f,'costoUnit')!==undefined?Number(val(f,'costoUnit')):undefined, codigoProveedor: val(f,'codigoProveedor'), cantidadMinima: val(f,'cantidadMinima')?Number(val(f,'cantidadMinima')):undefined };
+    Object.keys(datos).forEach(k=> datos[k]===undefined && delete datos[k]);
+    if (datos.costoUnit === undefined) { mostrarMensaje(region, 'Escribe el costo pactado con el proveedor.', 'error'); f.querySelector('#costoUnit')?.focus(); return; }
+    try {
+      const creado = await comprasModel.productoNuevo(PROVEEDOR_NUEVO, datos);
+      const p = creado?.data || creado;
+      f.reset(); aplicarModoCatalogo(true); actualizarCaducidad(); actualizarVistaImagen();
+      mostrarMensaje(region, `Producto ${p?.nombre || ''} creado con stock 0 y agregado al catálogo del proveedor. Revisa su precio de venta antes de publicarlo.`, 'exito');
+      await listar();
+    } catch(err) { mostrarMensaje(region, err.mensaje||'No se pudo crear el producto.', 'error'); }
+    return;
+  }
   const body = {
     id: val(f,'id'), nombre: val(f,'nombre'), categoriaId: val(f,'categoriaId'), unidadMedidaId: val(f,'unidadMedidaId')||'UND',
     contenido: val(f,'contenido'), talla: val(f,'talla'), precio: val(f,'precio')?Number(val(f,'precio')):undefined,

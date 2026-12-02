@@ -13,6 +13,7 @@ const get = (ruta, params) => api.get(`${ruta}${consulta(params)}`, S);
 const post = (ruta, body = {}) => api.post(ruta, body, S);
 const put = (ruta, body = {}) => api.put(ruta, body, S);
 const patch = (ruta, body = {}) => api.patch(ruta, body, S);
+const del = (ruta) => api.delete(ruta, S);
 
 export const usuariosModel = {
   listar: (p) => get('/admin/usuarios', p),
@@ -110,7 +111,11 @@ export const comprasModel = {
   detalle: (id) => get(`/admin/compras/${e(id)}`),
   autorizar: (id) => patch(`/admin/compras/${e(id)}/autorizar`),
   anular: (id) => patch(`/admin/compras/${e(id)}/anular`),
-  recibir: (id, body) => post(`/admin/compras/${e(id)}/recepciones`, body)
+  recibir: (id, body) => post(`/admin/compras/${e(id)}/recepciones`, body),
+  catalogo: (proveedorId) => get(`/admin/proveedores/${e(proveedorId)}/productos`),
+  guardarCatalogo: (proveedorId, productoId, body) => put(`/admin/proveedores/${e(proveedorId)}/productos/${e(productoId)}`, body),
+  quitarCatalogo: (proveedorId, productoId) => del(`/admin/proveedores/${e(proveedorId)}/productos/${e(productoId)}`),
+  productoNuevo: (proveedorId, body) => post(`/admin/proveedores/${e(proveedorId)}/productos/nuevo`, body)
 };
 export const rutinasModel = {
   listar: (p) => get('/admin/rutinas', p),

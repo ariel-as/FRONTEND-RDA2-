@@ -30,7 +30,7 @@
   <div class="d-flex flex-wrap gap-2 align-items-center"><h1 class="h3 mb-0 me-auto">Productos</h1><button type="button" class="btn btn-primary" data-nuevo-producto>Nuevo producto</button></div>
   <p id="mensaje-productos" class="pf-mensaje mt-2" role="status" aria-live="polite" hidden></p>
   <div class="row g-4 mt-1">
-    <section class="col-12 col-xl-4" data-permiso="inventario:gestionar"><div class="card shadow-sm"><div class="card-body"><h2 id="titulo-form" class="h5">Agregar producto</h2><p class="small text-body-secondary">Los campos con * son obligatorios.</p>
+    <section class="col-12 col-xl-4" data-permiso="inventario:gestionar"><div class="card shadow-sm"><div class="card-body"><h2 id="titulo-form" class="h5">Agregar producto</h2><p class="small text-body-secondary">Los campos con * son obligatorios.</p><p class="small" data-aviso-catalogo hidden></p>
       <form id="formulario-producto" data-modo="crear" class="row g-2">
         <div class="col-12"><label class="form-label" for="id">Código</label><input class="form-control" id="id" name="id" maxlength="13"></div>
         <div class="col-12"><label class="form-label" for="nombre">Nombre *</label><input class="form-control" id="nombre" name="nombre" required maxlength="100"></div>
@@ -44,6 +44,8 @@
         <div class="col-6"><label class="form-label" for="stock">Stock</label><input class="form-control" id="stock" name="stock" type="number" step="1" min="0"></div>
         <div class="col-6"><label class="form-label" for="stockMin">Stock mínimo</label><input class="form-control" id="stockMin" name="stockMin" type="number" step="1" min="0"></div>
         <div class="col-6"><label class="form-label" for="costoUnit">Costo unitario</label><input class="form-control" id="costoUnit" name="costoUnit" type="number" step="0.01"></div>
+        <div class="col-6" data-campo-catalogo hidden><label class="form-label" for="codigoProveedor">Código del proveedor</label><input class="form-control" id="codigoProveedor" name="codigoProveedor" maxlength="30" disabled></div>
+        <div class="col-6" data-campo-catalogo hidden><label class="form-label" for="cantidadMinima">Cantidad mínima</label><input class="form-control" id="cantidadMinima" name="cantidadMinima" type="number" step="1" min="1" disabled></div>
         <div class="col-6"><label class="form-label" for="motivoAjuste">Motivo ajuste</label><input class="form-control" id="motivoAjuste" name="motivoAjuste" maxlength="200"></div>
         <div class="col-6 form-check mt-2 ms-2"><input class="form-check-input" type="checkbox" id="controlaCaducidad" name="controlaCaducidad"><label class="form-check-label" for="controlaCaducidad">Caduca</label></div>
         <div class="col-6" data-campo-caducidad hidden><label class="form-label" for="diasAlertaCad">Días alerta</label><input class="form-control" id="diasAlertaCad" name="diasAlertaCad" type="number" min="1" max="365"></div>
