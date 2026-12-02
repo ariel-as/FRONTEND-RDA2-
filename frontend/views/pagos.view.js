@@ -18,8 +18,8 @@ export function pagosHtml({ id = 'pagos', total = 0, permitirAmbos = true, metod
     <p class="mb-2">Total a cobrar (calculado por el servidor): <strong data-pagos-total>${formatearPrecio(total)}</strong></p>
     ${conNota ? `<div class="border rounded p-2 mb-2" data-pagos-nc hidden>
       <div class="row g-2">
-        <div class="col-12 col-sm-7"><label class="form-label" for="${escapar(id)}-nc">Nota de crédito</label><select class="form-select" id="${escapar(id)}-nc" name="${escapar(id)}-nc" aria-describedby="${escapar(id)}-nc-ayuda"><option value="">No usar nota de crédito</option></select></div>
-        <div class="col-12 col-sm-5" data-pagos-nc-monto hidden><label class="form-label" for="${escapar(id)}-monto-nc">Monto con la nota *</label><input class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" id="${escapar(id)}-monto-nc" name="${escapar(id)}-monto-nc" required disabled></div>
+        <div class="col-12"><label class="form-label" for="${escapar(id)}-nc">Nota de crédito</label><select class="form-select" id="${escapar(id)}-nc" name="${escapar(id)}-nc" aria-describedby="${escapar(id)}-nc-ayuda"><option value="">No usar nota de crédito</option></select></div>
+        <div class="col-12 col-sm-6" data-pagos-nc-monto hidden><label class="form-label" for="${escapar(id)}-monto-nc">Monto con la nota *</label><input class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" id="${escapar(id)}-monto-nc" name="${escapar(id)}-monto-nc" required disabled></div>
       </div>
       <p class="small mb-0 mt-1" id="${escapar(id)}-nc-ayuda">El cliente tiene saldo a favor. Se usa hasta el saldo de la nota y el resto se paga en efectivo o transferencia.</p>
     </div>` : ''}
