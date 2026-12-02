@@ -91,6 +91,12 @@ function respuestaSimulada(url, usuario, metodo = 'GET') {
   if (ruta === '/admin/rutinas/ejercicios') return { data: [{ id: 1, nombre: 'Sentadilla', grupoMuscular: 'Piernas' }, { id: 2, nombre: 'Press banca', grupoMuscular: 'Pecho' }], pagination: { page: 1, totalPages: 1, total: 2 } };
   if (ruta === '/admin/rutinas/plantillas') { const nivel = new URL(url).searchParams.get('nivelId') || 'INT'; return { data: [{ id: nivel, nivelId: nivel, objetivo: 'Salud general', detalle: plantillaFase3(nivel) }], pagination: { page: 1, totalPages: 1, total: 1 } }; }
   if (ruta === '/rutinas/mi-rutina') return RUTINA_CLIENTE_FASE3;
+  // Correcciones generales (B1-B8).
+  if (ruta === '/gimnasio') return { nombre: 'Planeta Fitness', direccion: 'Calle de Prueba 123, Quito', telefono: '0991112222', correo: 'hola@pf.ec', horarios: [{ dia: 'Lunes a viernes', horaApertura: '06:00', horaCierre: '21:00', abierto: 'S' }], servicios: [] };
+  if (ruta.startsWith('/admin/inventario/kardex/')) return { producto: { stock: 5 }, data: [{ id: 1, fecha: '2026-12-01T10:00:00Z', tipo: 'DCL', descripcion: 'Devolución de cliente', sentido: 'I', loteProductoId: 31, cantidad: 2, costoUnit: 3, saldoCantidad: 7 }, { id: 2, fecha: '2026-12-01T11:00:00Z', tipo: 'DPR', descripcion: 'Devolución a proveedor', sentido: 'E', loteProductoId: 31, cantidad: 1, costoUnit: 3, saldoCantidad: 6 }], pagination: { page: 1, totalPages: 1, total: 2 } };
+  if (ruta === '/admin/notas-credito') return { data: [{ id: 1, tipo: 'C', tipoNombre: 'Cliente', numComprobante: '001-001-000000001', fecha: '2026-12-02T20:00:00Z', ventaId: 15, clienteId: '1712345675', cliente: 'Ana Pérez', motivo: 'Talla', subtotal: 20, valorIva: 3, total: 23, saldo: 23, estado: 'E', estadoNombre: 'Emitida' }], pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } };
+  if (ruta === '/admin/tablas/proveedor/opciones') return [{ valor: '1790000000001', texto: 'Distribuidora de prueba' }];
+  if (ruta === '/admin/proveedores/1790000000001/productos') return [{ proveedorId: '1790000000001', productoId: 'PF0001', codigo: 'PF0001', nombre: 'Guantes', costoUnit: 3.25, codigoProveedor: 'ABC-1', cantidadMinima: 2, estado: 'A', stock: 30 }, { proveedorId: '1790000000001', productoId: 'PF0002', codigo: 'PF0002', nombre: 'Toalla', costoUnit: 1.5, codigoProveedor: null, cantidadMinima: null, estado: 'A', stock: 10 }];
   if (/\/meta$/.test(ruta)) return { columnas: [{ nombre: 'id', tipo: 'String', esId: true }, { nombre: 'nombre', tipo: 'String' }], idCampos: ['id'] };
   if (/\/opciones$/.test(ruta)) return [];
   if (ruta.startsWith('/admin/tablas')) return { data: [{ id: '1', nombre: 'Registro' }], pagination: { page: 1, totalPages: 1 } };
@@ -407,6 +413,55 @@ async function recorridoRutinas(page, llamadas, cuerpos) {
 
 await visitar('ADM', 'admin/rutinas.html', recorridoRutinas);
 await visitar('ENT', 'admin/rutinas.html', recorridoRutinas);
+
+// Correcciones generales del frontend (B1-B8): solo lo que cambió.
+await visitar(null, 'admin/login.html', async (page) => {
+  await page.fill('#contrasena', 'secreta123');
+  await page.focus('#contrasena');
+  await page.click('.pf-ver-clave-boton');
+  const r = await page.evaluate(() => { const b = document.querySelector('.pf-ver-clave-boton'); return { tipo: document.querySelector('#contrasena').type, valor: document.querySelector('#contrasena').value, foco: document.activeElement?.id, pres: b.getAttribute('aria-pressed'), etiqueta: b.getAttribute('aria-label'), ctrl: b.getAttribute('aria-controls'), tipoBoton: b.type }; });
+  return (r.tipo === 'text' && r.valor === 'secreta123' && r.foco === 'contrasena' && r.pres === 'true' && r.etiqueta === 'Ocultar contraseña' && r.ctrl === 'contrasena' && r.tipoBoton === 'button') || `ojito: ${JSON.stringify(r)}`;
+});
+await visitar('ADM', 'admin/inventario.html', async (page) => {
+  await page.selectOption('#kardex-producto', { index: 1 });
+  await page.waitForTimeout(400);
+  const celdas = await page.$$eval('#pantalla-kardex tbody tr', (trs) => trs.map((tr) => [tr.children[1].textContent.trim(), tr.children[3].textContent.trim()]));
+  return (JSON.stringify(celdas) === JSON.stringify([['Devolución de cliente', '+2 Entrada'], ['Devolución a proveedor', '−1 Salida']])) || `kárdex: ${JSON.stringify(celdas)}`;
+});
+await visitar('ADM', 'admin/notas-credito.html', async (page) => {
+  const fila = await page.locator('#pantalla-notas tbody tr').first().innerText();
+  const menu = await page.locator('[data-menu-admin] a', { hasText: 'Notas de crédito' }).count();
+  return (menu === 1 && /001-001-000000001/.test(fila) && /Ana Pérez/.test(fila) && /Venta 15/.test(fila) && /Emitida/.test(fila)) || `notas: ${fila}`;
+});
+await visitar('ADM', 'admin/compras.html', async (page, llamadas, cuerpos) => {
+  await page.click('[data-nueva-compra]');
+  await page.waitForSelector('dialog [name="proveedorId"]');
+  const vacia = await page.locator('dialog [data-dialogo-confirmar]').isDisabled();
+  await page.selectOption('dialog [name="proveedorId"]', '1790000000001');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 2; i += 1) { await page.click('dialog [data-orden-agregar]'); const c = page.locator('dialog [data-orden-combo] [role="combobox"]'); await c.press('ArrowDown'); await c.press('Enter'); }
+  const lineas = await page.locator('dialog [data-orden-lineas] tbody tr').count();
+  const quitar = await page.locator('dialog [data-quitar-linea]').first().getAttribute('aria-label');
+  await page.locator('dialog [data-quitar-linea]').first().click();
+  const cantidad = await page.inputValue('dialog [name="items[0].cantidad"]');
+  await page.click('dialog [data-dialogo-confirmar]');
+  await page.waitForTimeout(400);
+  const post = cuerpos.find((c) => c.metodo === 'POST' && c.ruta === '/admin/compras');
+  const ok = vacia && lineas === 2 && quitar === 'Quitar Guantes' && cantidad === '1' && post && JSON.stringify(post.cuerpo.items) === '[{"productoId":"PF0002","cantidad":1}]';
+  return ok || `orden: ${JSON.stringify({ vacia, lineas, quitar, cantidad, post: post?.cuerpo })}`;
+});
+await visitar('CLI', 'index.html', async (page) => {
+  const direcciones = await page.$$eval('[data-gimnasio-direccion]', (x) => x.map((y) => y.textContent.trim()));
+  const tel = await page.$eval('[data-gimnasio-telefono]', (a) => a.getAttribute('href'));
+  const correo = await page.$eval('[data-gimnasio-correo]', (a) => a.getAttribute('href'));
+  const meta = await page.$eval('meta[name="description"]', (m) => m.content);
+  return (direcciones.length >= 3 && direcciones.every((d) => d === 'Calle de Prueba 123, Quito') && tel === 'tel:0991112222' && correo === 'mailto:hola@pf.ec' && !/\$35/.test(meta)) || `gimnasio: ${JSON.stringify({ direcciones, tel, correo, meta })}`;
+});
+await visitar('CLI', 'cliente/checkout.html', async (page) => {
+  // El carrito de la prueba está vacío: se revisa el bloque que el checkout y el cobro del panel comparten.
+  const html = await page.evaluate(async () => (await import('../views/cuenta-transferencia.view.js')).cuentaTransferenciaHtml());
+  return (/Banco Pichincha/.test(html) && /2205871430/.test(html) && /Lenin Caiza/.test(html) && /1799999999/.test(html) && /datos ficticios para el proyecto/.test(html) && /data-copiar-cuenta/.test(html) && /aria-live="polite"/.test(html)) || `transferencia: ${html.slice(0, 120)}`;
+});
 
 await navegador.close();
 servidor.kill();
