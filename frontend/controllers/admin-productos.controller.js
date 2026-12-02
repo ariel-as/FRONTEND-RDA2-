@@ -26,6 +26,10 @@ function aplicarModoCatalogo(activo){
   const costo=f.querySelector('#costoUnit'); const etiqueta=f.querySelector('label[for="costoUnit"]');
   if(costo){ costo.required=activo; costo.min=activo?'0':''; }
   if(etiqueta) etiqueta.textContent = activo ? 'Costo pactado (sin IVA) *' : 'Costo unitario';
+  // El servidor exige stockMin al crear desde el catálogo: en este modo es obligatorio.
+  const minimo=f.querySelector('#stockMin'); const etiquetaMinimo=f.querySelector('label[for="stockMin"]');
+  if(minimo) minimo.required=activo;
+  if(etiquetaMinimo) etiquetaMinimo.textContent = activo ? 'Stock mínimo *' : 'Stock mínimo';
   const aviso=s('[data-aviso-catalogo]');
   if(aviso){ aviso.hidden=!activo; aviso.innerHTML = activo ? `Se crea con stock 0, sin publicar en la web y con precio de venta igual al costo pactado (temporal). <a href="compras.html?catalogo=${encodeURIComponent(PROVEEDOR_NUEVO)}">Volver al catálogo del proveedor</a>` : ''; }
   if(activo){ f.dataset.modo='catalogo'; s('#titulo-form').textContent=`Producto nuevo del proveedor ${PROVEEDOR_NUEVO}`; }
@@ -156,6 +160,7 @@ async function onSubmit(e){
       costoUnit: val(f,'costoUnit')!==undefined?Number(val(f,'costoUnit')):undefined, codigoProveedor: val(f,'codigoProveedor'), cantidadMinima: val(f,'cantidadMinima')?Number(val(f,'cantidadMinima')):undefined };
     Object.keys(datos).forEach(k=> datos[k]===undefined && delete datos[k]);
     if (datos.costoUnit === undefined) { mostrarMensaje(region, 'Escribe el costo pactado con el proveedor.', 'error'); f.querySelector('#costoUnit')?.focus(); return; }
+    if (datos.stockMin === undefined) { mostrarMensaje(region, 'Escribe el stock mínimo del producto.', 'error'); f.querySelector('#stockMin')?.focus(); return; }
     try {
       const creado = await comprasModel.productoNuevo(PROVEEDOR_NUEVO, datos);
       const p = creado?.data || creado;
