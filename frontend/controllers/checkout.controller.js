@@ -4,8 +4,7 @@ import { confirmarCompra, numeroPedidoCliente } from '../models/pedido.model.js'
 import { pintarResumenCheckout, pintarClienteReadonly, pintarConfirmacion } from '../views/checkout.view.js';
 import { construirValidador, mostrarMensaje } from './validacion.controller.js';
 import { raizSitio } from '../models/storage.model.js';
-import { CUENTA_TRANSFERENCIA } from '../models/config.js';
-import { escapar } from '../views/componentes.view.js';
+import { cuentaTransferenciaHtml, enlazarCopiarCuenta } from '../views/cuenta-transferencia.view.js';
 
 const select = s => document.querySelector(s);
 
@@ -74,11 +73,10 @@ export async function iniciarCheckout(){
 // Datos de la cuenta para transferir (models/config.js) y textos distintos para planes y productos.
 function pintarAyudasPago(items){
   const cuenta = select('[data-cuenta-transferencia]');
-  if (cuenta) {
-    const c = CUENTA_TRANSFERENCIA;
-    cuenta.innerHTML = c.numero
-      ? `<p class="m-0 font-semibold text-white">Transfiere a esta cuenta:</p><p class="m-0">${escapar(c.banco)} · ${escapar(c.tipo)} N.º ${escapar(c.numero)}</p><p class="m-0">Titular: ${escapar(c.titular)} · RUC ${escapar(c.ruc)}</p>`
-      : '<p class="m-0">Pide en recepción o por el teléfono del gimnasio los datos de la cuenta para transferir.</p>';
+  if (cuenta && !cuenta.dataset.pintada) {
+    cuenta.dataset.pintada = 'S';
+    cuenta.innerHTML = cuentaTransferenciaHtml();
+    enlazarCopiarCuenta(cuenta);
   }
   const planes = items.filter((i) => i.tipo === 'plan');
   const productos = items.filter((i) => i.tipo !== 'plan');

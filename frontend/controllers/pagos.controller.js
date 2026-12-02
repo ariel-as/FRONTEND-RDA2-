@@ -1,5 +1,6 @@
 import { pagosHtml, textoEstadoPagos } from '../views/pagos.view.js';
 import { escapar } from '../views/componentes.view.js';
+import { enlazarCopiarCuenta } from '../views/cuenta-transferencia.view.js';
 import { formatearPrecio } from '../models/carrito.model.js';
 import { mostrarError, limpiarError } from './validacion.controller.js';
 import { notasCreditoModel, lista as extraerLista } from '../models/fase2.model.js';
@@ -23,6 +24,7 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
   const montoTr = raiz.querySelector(`#${id}-monto-tr`);
   const referencia = raiz.querySelector(`#${id}-referencia`);
   const estado = raiz.querySelector('[data-pagos-estado]');
+  enlazarCopiarCuenta(raiz.querySelector('[data-pagos-cuenta]'));
   let totalActual = Number(total) || 0;
   const bloqueNc = raiz.querySelector('[data-pagos-nc]');
   const selectNc = raiz.querySelector(`#${id}-nc`);

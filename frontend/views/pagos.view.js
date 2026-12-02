@@ -1,5 +1,6 @@
 import { escapar } from './componentes.view.js';
 import { formatearPrecio } from '../models/carrito.model.js';
+import { cuentaTransferenciaHtml } from './cuenta-transferencia.view.js';
 
 /*
  * Estructura del componente de pagos (efectivo, transferencia o ambos).
@@ -35,6 +36,7 @@ export function pagosHtml({ id = 'pagos', total = 0, permitirAmbos = true, metod
         <input class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" id="${escapar(id)}-monto-tr" name="${escapar(id)}-monto-tr" required>
       </div>
       <div class="col-12" data-pagos-bloque="TR" hidden>
+        <div class="border rounded p-2 mb-2 small" data-pagos-cuenta>${cuentaTransferenciaHtml()}</div>
         <label class="form-label" for="${escapar(id)}-referencia">Referencia de la transferencia *</label>
         <input class="form-control" type="text" maxlength="30" pattern="(?:[A-Za-z0-9]|-){4,30}" data-mensaje-patron="La referencia debe tener 4 a 30 letras, números o guion." id="${escapar(id)}-referencia" name="${escapar(id)}-referencia" autocomplete="off" required>
         <!-- Ranura reservada para subir la imagen del comprobante cuando el equipo decida dónde guardarla (sección 7). -->
