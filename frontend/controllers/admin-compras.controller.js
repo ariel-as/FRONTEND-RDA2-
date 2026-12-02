@@ -132,7 +132,7 @@ enlazarBoton('[data-nueva-compra]', 'compras:gestionar', async () => {
   const totalOrden = () => lineas.reduce((t, l) => t + Number(l.costoUnit) * (Number(l.cantidad) || 0), 0);
   function pintarLineas() {
     const zona = formOrden.querySelector('[data-orden-lineas]');
-    zona.innerHTML = lineas.length ? `<div class="table-responsive"><table class="table table-sm align-middle"><caption>Líneas de la orden</caption>
+    zona.innerHTML = lineas.length ? `<div class="table-responsive"><table class="table table-sm align-middle"><caption class="visually-hidden">Líneas de la orden</caption>
       <thead><tr><th scope="col">Producto</th><th scope="col" class="pf-num">Costo pactado</th><th scope="col">Cantidad</th><th scope="col" class="pf-num">Subtotal</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
       <tbody>${lineas.map((l, i) => `<tr><th scope="row">${txt(l.nombre)}<div class="small text-body-secondary">${txt(l.codigo || l.productoId)}</div></th><td class="pf-num">${dinero(l.costoUnit)}</td>
         <td><input class="form-control form-control-sm" type="number" step="1" min="${minimo(l)}" value="${escapar(l.cantidad)}" name="items[${i}].cantidad" id="orden-cantidad-${i}" data-linea="${i}" aria-label="Cantidad de ${escapar(l.nombre)}${l.cantidadMinima ? ` (mínimo ${escapar(l.cantidadMinima)})` : ''}" required></td>
