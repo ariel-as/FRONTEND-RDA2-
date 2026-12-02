@@ -98,7 +98,7 @@ async function listar(){
     totalPages = paginacion.totalPages || 1;
     pagina = paginacion.page || pagina;
     if(tbody) tbody.innerHTML = lista.length ? lista.map(p=>{
-      return `<tr><th scope="row"><div class="d-flex align-items-center gap-2">${imagenProductoHtml({ nombre: p.nombre, imagenUrl: p.imagenUrl, respaldo: respaldoProducto(p.id), clase: 'pf-img-mini', ancho: 40, alto: 40 })}<div>${escapar(p.nombre)}<div class="small text-body-secondary">${escapar(p.id)}</div></div></div></th><td>${escapar(p.categoria?.descripcion||p.categoria||p.categoriaId||'')}</td><td>${money(p.precio)}</td><td>${money(p.precioConIva ?? p.precio)}</td><td>${stockTexto(p)}</td><td>${caducidadProductoHtml(p)}</td><td>${esFefo(p) ? 'FEFO' : 'FIFO'}</td><td>${p.estado==='A'?'A la venta':p.estado==='P'?'Pendiente':'Inactivo'}</td><td>${p.publicarWeb==='S'||p.publicarWeb===true?'Sí':'No'}</td><td class="pf-celda-acciones"><button class="btn btn-outline-primary btn-sm" data-editar="${escapar(p.id)}" aria-label="Editar producto ${escapar(p.nombre)} (${escapar(p.id)})">Editar</button> <button class="btn btn-outline-danger btn-sm" data-desactivar="${escapar(p.id)}" aria-label="Desactivar producto ${escapar(p.nombre)} (${escapar(p.id)})" ${p.estado==='I'?'disabled':''}>Desactivar</button></td></tr>`;
+      return `<tr><th scope="row"><div class="d-flex align-items-center gap-2">${imagenProductoHtml({ nombre: p.nombre, imagenUrl: p.imagenUrl, respaldo: respaldoProducto(p.id), clase: 'pf-img-mini', ancho: 40, alto: 40 })}<div>${escapar(p.nombre)}<div class="small text-body-secondary">${escapar(p.id)}</div>${p.revisarPrecio === true ? '<span class="badge text-bg-warning">Revisar precio de venta</span>' : ''}</div></div></th><td>${escapar(p.categoria?.descripcion||p.categoria||p.categoriaId||'')}</td><td>${money(p.precio)}</td><td>${money(p.precioConIva ?? p.precio)}</td><td>${stockTexto(p)}</td><td>${caducidadProductoHtml(p)}</td><td>${esFefo(p) ? 'FEFO' : 'FIFO'}</td><td>${p.estado==='A'?'A la venta':p.estado==='P'?'Pendiente':'Inactivo'}</td><td>${p.publicarWeb==='S'||p.publicarWeb===true?'Sí':'No'}</td><td class="pf-celda-acciones"><button class="btn btn-outline-primary btn-sm" data-editar="${escapar(p.id)}" aria-label="Editar producto ${escapar(p.nombre)} (${escapar(p.id)})">Editar</button> <button class="btn btn-outline-danger btn-sm" data-desactivar="${escapar(p.id)}" aria-label="Desactivar producto ${escapar(p.nombre)} (${escapar(p.id)})" ${p.estado==='I'?'disabled':''}>Desactivar</button></td></tr>`;
     }).join('') : '<tr><td colspan="10" class="text-center text-body-secondary">No hay productos.</td></tr>';
     const cont = s('[data-paginacion-productos]');
     if (cont) cont.innerHTML = paginacionAdmin({ page: pagina, totalPages });
@@ -126,7 +126,7 @@ async function onTablaClick(e){
   if(btnE){
     const id = btnE.dataset.editar;
     try{
-      const res = await adminModel.tablaFila('producto', id);
+      const res = await adminModel.producto(id);
       const p = res?.data || res;
       const f=s('#formulario-producto'); f.dataset.modo='editar'; f.dataset.idOriginal=id; f.dataset.stockOriginal=String(p?.stock ?? '');
       const listado = productosListados.find((x) => String(x.id) === String(id));

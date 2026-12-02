@@ -10,6 +10,7 @@ const q = (params = {}) => {
 export const adminModel = {
   resumen: () => api.get('/admin/resumen', { requiereSesion: true }),
   productos: (params) => api.get(`/admin/productos${q(params)}`, { requiereSesion: true }),
+  producto: (id) => api.get(`/admin/productos/${encodeURIComponent(id)}`, { requiereSesion: true }),
   crearProducto: (body) => api.post('/productos', body, { requiereSesion: true }),
   editarProducto: (id, body) => api.put(`/productos/${encodeURIComponent(id)}`, body, { requiereSesion: true }),
   desactivarProducto: (id) => api.delete(`/productos/${encodeURIComponent(id)}`, { requiereSesion: true }),
