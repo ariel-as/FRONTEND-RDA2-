@@ -105,3 +105,6 @@ Ojito del cliente en celular (375 px) y tema oscuro: el botón queda dentro del 
 - En `cliente/*.html` el texto de respaldo tenía «Panam?» y «?» en lugar de «Panamá» y «©»; se corrigió solo dentro de los elementos que este cambio toca.
 - Si «Ver kárdex» se usa con la sección al final de la página, no puede subir más; el foco igual queda en el título.
 - Las pruebas en el navegador dejaron datos de prueba en la base local (ventas, notas, una orden y productos «Prueba catálogo…»); la dirección del gimnasio y el precio de PF0011 se restauraron.
+
+## CI
+- `git push rda2 main` del commit `0b5d2bc`: workflow «CI/CD Planeta Fitness» de `ariel-as/FRONTEND-RDA2-` (run 46980637956) en **success**, incluido «Contrato con la API».
