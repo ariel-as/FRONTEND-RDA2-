@@ -48,7 +48,7 @@ async function dialogoConPagos({ titulo, mensaje, campos, totalInicial, idPagos,
       if (extra) extra(f, actualizar);
       actualizar();
     },
-    validarExtra: () => (pagos && !pagos.validar() ? 'Revisa la forma de pago: los montos deben sumar el total.' : null),
+    validarExtra: () => (pagos && !pagos.validar() ? pagos.error || 'Revisa la forma de pago: los montos deben sumar el total.' : null),
     alConfirmar: (v) => alConfirmar(v, pagos.obtener()),
     alFallar: (fallo, _, nodo) => pagos?.ajustarDesdeError(fallo, nodo),
     exito

@@ -227,7 +227,7 @@ async function cobrar() {
     mensaje: `Cliente: ${cliente}. ${lineas.length} línea(s). Total ${formatearPrecio(total)} (incluye IVA ${formatearPrecio(cotizacion.iva)}).`,
     contenido: '<div data-contenedor-pagos></div>',
     alPreparar: (f) => { pagos = crearPagos(f.querySelector('[data-contenedor-pagos]'), { total, id: 'pagos-venta', cliente: () => cliente }); },
-    validarExtra: () => (pagos.validar() ? null : 'Revisa la forma de pago: los montos deben sumar el total.'),
+    validarExtra: () => (pagos.validar() ? null : pagos.error || 'Revisa la forma de pago: los montos deben sumar el total.'),
     alFallar: (fallo, _, nodo) => pagos?.ajustarDesdeError(fallo, nodo),
     alConfirmar: () => ventasModel.crear({ clienteId: cliente, items: itemsVenta(), pagos: pagos.obtener() }),
     exito: (r) => r?.data ?? r

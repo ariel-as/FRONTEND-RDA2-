@@ -134,29 +134,36 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
     validar() {
       const activos = [montoNc, montoEf, montoTr, referencia].filter((c) => c && !c.disabled);
       let primero = null;
+      let mensaje = '';
       activos.forEach((campo) => {
         campo.setCustomValidity('');
         if (!campo.checkValidity()) {
-          mostrarError(campo, campo.validity.valueMissing ? 'Este campo es obligatorio.' : campo.dataset.mensajePatron || 'Revisa este valor.');
-          primero ??= campo;
+          const texto = campo.validity.valueMissing ? 'Este campo es obligatorio.' : campo.dataset.mensajePatron || 'Revisa este valor.';
+          mostrarError(campo, texto);
+          if (!primero) { primero = campo; mensaje = texto; }
         } else limpiarError(campo);
       });
       const n = notaElegida();
       if (!primero && n && centavosNc() > centavos(n.saldo)) {
-        mostrarError(montoNc, `La nota tiene un saldo de ${formatearPrecio(n.saldo)}.`);
+        mensaje = `La nota tiene un saldo de ${formatearPrecio(n.saldo)}.`;
+        mostrarError(montoNc, mensaje);
         primero = montoNc;
       }
       if (!primero && n && centavosNc() > centavos(totalActual)) {
-        mostrarError(montoNc, 'El monto de la nota no puede pasar del total.');
+        mensaje = 'El monto de la nota no puede pasar del total.';
+        mostrarError(montoNc, mensaje);
         primero = montoNc;
       }
       if (!primero && diferencia() !== 0) {
         const campo = metodo() === 'TR' ? montoTr : montoEf;
-        mostrarError(campo, textoEstadoPagos(diferencia()).texto);
+        mensaje = textoEstadoPagos(diferencia()).texto;
+        mostrarError(campo, mensaje);
         primero = campo;
       }
       pintarEstado();
       primero?.focus();
+      // Para validarExtra del diálogo: el error queda en su campo y no en el primero del cobro.
+      this.error = primero ? { campo: primero, mensaje } : null;
       return !primero;
     },
     obtener() {
