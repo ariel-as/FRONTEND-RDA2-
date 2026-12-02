@@ -79,7 +79,7 @@ export async function registrarDevolucionVenta(ventaId) {
     titulo: `Registrar devolución de la venta ${ventaId}`, textoConfirmar: 'Emitir nota de crédito',
     mensaje: 'Se emite una nota de crédito con saldo a favor del cliente; no se devuelve dinero por la caja. Se usa el precio y el IVA cobrados en la venta.',
     campos: [{ nombre: 'motivo', etiqueta: 'Motivo', tipo: 'textarea', requerido: true, maxlength: 200 }],
-    contenido: `<div class="table-responsive"><table class="table table-sm align-middle"><caption>Productos vendidos</caption><thead><tr><th scope="col">Producto</th><th scope="col" class="pf-num">Vendido</th><th scope="col" class="pf-num">Ya devuelto</th><th scope="col">A devolver</th><th scope="col">Destino</th></tr></thead><tbody>${filas}</tbody></table></div>`,
+    contenido: `<div class="table-responsive"><table class="table table-sm align-middle"><caption class="visually-hidden">Productos vendidos</caption><thead><tr><th scope="col">Producto</th><th scope="col" class="pf-num">Vendido</th><th scope="col" class="pf-num">Ya devuelto</th><th scope="col">A devolver</th><th scope="col">Destino</th></tr></thead><tbody>${filas}</tbody></table></div>`,
     validarExtra: (_, v) => {
       const errores = [];
       lineas.forEach((l, i) => {
