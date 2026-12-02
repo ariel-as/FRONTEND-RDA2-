@@ -110,7 +110,9 @@ async function verKardex(lote) {
     select.value = productoId;
   }
   mostrarPestana('#tab-lotes');
-  kardex?.recargar();
+  irAlKardex();
+  // La tabla cambia de alto al cargar: se vuelve a llevar la sección arriba cuando termina.
+  await kardex?.recargar();
   irAlKardex();
   return null;
 }
