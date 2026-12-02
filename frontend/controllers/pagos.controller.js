@@ -1,6 +1,9 @@
 import { pagosHtml, textoEstadoPagos } from '../views/pagos.view.js';
+import { escapar } from '../views/componentes.view.js';
 import { formatearPrecio } from '../models/carrito.model.js';
 import { mostrarError, limpiarError } from './validacion.controller.js';
+import { notasCreditoModel, lista as extraerLista } from '../models/fase2.model.js';
+import { puede } from '../models/permisos.model.js';
 
 const centavos = (valor) => Math.round(Number(valor || 0) * 100);
 
@@ -9,22 +12,67 @@ const centavos = (valor) => Math.round(Number(valor || 0) * 100);
  * Uso: const pagos = crearPagos(contenedor, { total, id });
  *      if (!pagos.validar()) return;  body.pagos = pagos.obtener();
  * Forma enviada al servidor (sección 5): [{ metodoPago, monto, referencia? }].
+ * Con `cliente` (función que devuelve la cédula) ofrece sus notas de crédito con saldo: { metodoPago: 'NC', notaCreditoId, monto }.
  */
-export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos = true, metodos } = {}) {
+export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos = true, metodos, cliente } = {}) {
   if (!contenedor) return null;
-  contenedor.innerHTML = pagosHtml({ id, total, permitirAmbos, metodos });
+  const conNota = typeof cliente === 'function' && puede('facturas:leer');
+  contenedor.innerHTML = pagosHtml({ id, total, permitirAmbos, metodos, conNota });
   const raiz = contenedor.querySelector('[data-pagos]');
   const montoEf = raiz.querySelector(`#${id}-monto-ef`);
   const montoTr = raiz.querySelector(`#${id}-monto-tr`);
   const referencia = raiz.querySelector(`#${id}-referencia`);
   const estado = raiz.querySelector('[data-pagos-estado]');
   let totalActual = Number(total) || 0;
+  const bloqueNc = raiz.querySelector('[data-pagos-nc]');
+  const selectNc = raiz.querySelector(`#${id}-nc`);
+  const montoNc = raiz.querySelector(`#${id}-monto-nc`);
+  let notas = [];
+  let clienteCargado = null;
+  const notaElegida = () => notas.find((n) => String(n.id) === String(selectNc?.value || ''));
+  const centavosNc = () => (notaElegida() ? centavos(montoNc.value) : 0);
+  const restante = () => Math.max(0, centavos(totalActual) - centavosNc());
+  const cubreNota = () => Boolean(notaElegida()) && restante() === 0;
+
+  function pintarNotas() {
+    if (!bloqueNc) return;
+    const elegida = selectNc.value;
+    selectNc.innerHTML = '<option value="">No usar nota de crédito</option>' + notas.map((n) => `<option value="${escapar(n.id)}">${escapar(n.numComprobante || n.id)} · saldo ${escapar(formatearPrecio(n.saldo))}</option>`).join('');
+    selectNc.value = notas.some((n) => String(n.id) === elegida) ? elegida : '';
+    bloqueNc.hidden = !notas.length;
+    elegirNota();
+  }
+
+  function elegirNota() {
+    if (!bloqueNc) return;
+    const n = notaElegida();
+    montoNc.disabled = !n;
+    raiz.querySelector('[data-pagos-nc-monto]').hidden = !n;
+    if (n) montoNc.value = (Math.min(centavos(n.saldo), centavos(totalActual)) / 100).toFixed(2);
+    else { montoNc.value = ''; limpiarError(montoNc); }
+    aplicarMetodo();
+  }
+
+  async function cargarNotas() {
+    if (!conNota) return;
+    const cedula = String(cliente() || '').trim();
+    if (cedula === clienteCargado) return;
+    clienteCargado = cedula;
+    let lista = [];
+    if (/^\d{10}$/.test(cedula)) {
+      try { lista = extraerLista(await notasCreditoModel.delCliente(cedula, 'S')).filter((n) => n.estado === 'E' && Number(n.saldo) > 0); } catch { lista = []; }
+    }
+    if (cedula !== clienteCargado) return;
+    notas = lista;
+    pintarNotas();
+  }
 
   const metodo = () => raiz.querySelector(`input[name="${id}-metodo"]:checked`)?.value || 'EF';
 
   function diferencia() {
     const m = metodo();
-    const suma = (m !== 'TR' ? centavos(montoEf.value) : 0) + (m !== 'EF' ? centavos(montoTr.value) : 0);
+    if (cubreNota()) return centavos(totalActual) - centavosNc();
+    const suma = centavosNc() + (m !== 'TR' ? centavos(montoEf.value) : 0) + (m !== 'EF' ? centavos(montoTr.value) : 0);
     return centavos(totalActual) - suma;
   }
 
@@ -34,33 +82,41 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
     estado.dataset.tipo = tipo;
   }
 
-  function aplicarMetodo() {
+  function aplicarMetodo(limpiarAmbos = true) {
     const m = metodo();
-    raiz.querySelectorAll('[data-pagos-bloque="EF"]').forEach((n) => { n.hidden = m === 'TR'; });
-    raiz.querySelectorAll('[data-pagos-bloque="TR"]').forEach((n) => { n.hidden = m === 'EF'; });
-    montoEf.disabled = m === 'TR';
-    montoTr.disabled = m === 'EF';
-    referencia.disabled = m === 'EF';
-    // Con un solo método el monto es el total; con ambos se reparte a mano.
+    // Si la nota de crédito cubre todo, no hace falta efectivo ni transferencia.
+    const sinResto = cubreNota();
+    const metodosNodo = raiz.querySelector('[data-pagos-metodos]');
+    if (metodosNodo) metodosNodo.hidden = sinResto;
+    raiz.querySelectorAll('[data-pagos-bloque="EF"]').forEach((n) => { n.hidden = sinResto || m === 'TR'; });
+    raiz.querySelectorAll('[data-pagos-bloque="TR"]').forEach((n) => { n.hidden = sinResto || m === 'EF'; });
+    montoEf.disabled = sinResto || m === 'TR';
+    montoTr.disabled = sinResto || m === 'EF';
+    referencia.disabled = sinResto || m === 'EF';
+    // Con un solo método el monto es lo que falta (total menos la nota); con ambos se reparte a mano.
     montoEf.readOnly = m === 'EF';
     montoTr.readOnly = m === 'TR';
-    if (m === 'EF') montoEf.value = totalActual.toFixed(2);
-    if (m === 'TR') montoTr.value = totalActual.toFixed(2);
-    if (m === 'AM') { montoEf.value = ''; montoTr.value = ''; }
+    const resto = (restante() / 100).toFixed(2);
+    if (m === 'EF') montoEf.value = resto;
+    if (m === 'TR') montoTr.value = resto;
+    if (m === 'AM' && limpiarAmbos) { montoEf.value = ''; montoTr.value = ''; }
     [montoEf, montoTr, referencia].forEach((c) => { if (c.disabled) limpiarError(c); });
     pintarEstado();
   }
 
   raiz.addEventListener('change', (e) => { if (e.target.name === `${id}-metodo`) aplicarMetodo(); });
-  raiz.addEventListener('input', pintarEstado);
+  raiz.addEventListener('input', (e) => { if (e.target === montoNc) aplicarMetodo(false); else pintarEstado(); });
+  selectNc?.addEventListener('change', elegirNota);
   aplicarMetodo();
+  cargarNotas();
 
   return {
     raiz,
     actualizarTotal(nuevo) {
       totalActual = Number(nuevo) || 0;
       raiz.querySelector('[data-pagos-total]').textContent = formatearPrecio(totalActual);
-      aplicarMetodo();
+      if (notaElegida()) elegirNota(); else aplicarMetodo();
+      cargarNotas();
     },
     cuadra: () => diferencia() === 0,
     // Si el servidor responde «El pago debe ser exactamente el total: X», toma ese total y lo explica en el error del diálogo.
@@ -74,7 +130,7 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
     },
     // Valida los campos activos y que la suma sea exacta. Enfoca el primer error.
     validar() {
-      const activos = [montoEf, montoTr, referencia].filter((c) => !c.disabled);
+      const activos = [montoNc, montoEf, montoTr, referencia].filter((c) => c && !c.disabled);
       let primero = null;
       activos.forEach((campo) => {
         campo.setCustomValidity('');
@@ -83,6 +139,15 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
           primero ??= campo;
         } else limpiarError(campo);
       });
+      const n = notaElegida();
+      if (!primero && n && centavosNc() > centavos(n.saldo)) {
+        mostrarError(montoNc, `La nota tiene un saldo de ${formatearPrecio(n.saldo)}.`);
+        primero = montoNc;
+      }
+      if (!primero && n && centavosNc() > centavos(totalActual)) {
+        mostrarError(montoNc, 'El monto de la nota no puede pasar del total.');
+        primero = montoNc;
+      }
       if (!primero && diferencia() !== 0) {
         const campo = metodo() === 'TR' ? montoTr : montoEf;
         mostrarError(campo, textoEstadoPagos(diferencia()).texto);
@@ -95,6 +160,9 @@ export function crearPagos(contenedor, { total = 0, id = 'pagos', permitirAmbos 
     obtener() {
       const m = metodo();
       const pagos = [];
+      const n = notaElegida();
+      if (n && centavosNc() > 0) pagos.push({ metodoPago: 'NC', notaCreditoId: Number(n.id), monto: centavosNc() / 100 });
+      if (cubreNota()) return pagos;
       if (m !== 'TR') pagos.push({ metodoPago: 'EF', monto: centavos(montoEf.value) / 100 });
       if (m !== 'EF') pagos.push({ metodoPago: 'TR', monto: centavos(montoTr.value) / 100, referencia: referencia.value.trim() });
       return pagos;

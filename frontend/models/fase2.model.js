@@ -85,6 +85,14 @@ export const facturasModel = {
   porAnular: (p) => get('/admin/facturas/por-anular', p),
   anular: (id) => patch(`/admin/facturas/${e(id)}/anular`)
 };
+export const notasCreditoModel = {
+  listar: (p) => get('/admin/notas-credito', p),
+  detalle: (id) => get(`/admin/notas-credito/${e(id)}`),
+  delCliente: (cedula, conSaldo) => get(`/admin/clientes/${e(cedula)}/notas-credito`, conSaldo ? { conSaldo } : {}),
+  anular: (id, motivo) => patch(`/admin/notas-credito/${e(id)}/anular`, { motivo }),
+  devolverVenta: (id, body) => post(`/admin/ventas/${e(id)}/devoluciones`, body),
+  devolverCompra: (id, body) => post(`/admin/compras/${e(id)}/devoluciones`, body)
+};
 export const inventarioModel = {
   recibir: (body) => post('/admin/inventario/entradas', body),
   ajustar: (body) => post('/admin/inventario/ajustes', body),

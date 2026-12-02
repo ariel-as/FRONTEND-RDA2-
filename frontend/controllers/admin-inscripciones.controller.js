@@ -22,14 +22,14 @@ const cargarPlanes = async () => { if (!planes.length) { try { planes = extraer(
 const precioPlan = (id) => Number(planes.find((p) => String(p.id) === String(id))?.precioConIva ?? planes.find((p) => String(p.id) === String(id))?.precio ?? 0);
 
 // Campos de plan + pagos con total estimado; el servidor responde 400 con el total correcto si no cuadra.
-async function dialogoConPagos({ titulo, mensaje, campos, totalInicial, idPagos, alConfirmar, exito, conPlan, extra, contenidoExtra = '' }) {
+async function dialogoConPagos({ titulo, mensaje, campos, totalInicial, idPagos, alConfirmar, exito, conPlan, extra, contenidoExtra = '', clienteFijo = '' }) {
   await cargarPlanes();
   let pagos = null;
   return formulario({
     titulo, mensaje, campos, textoConfirmar: 'Confirmar y cobrar',
     contenido: `${contenidoExtra}<p class="small mb-2" data-total-estimado></p><div data-contenedor-pagos></div>`,
     alPreparar: (f) => {
-      pagos = crearPagos(f.querySelector('[data-contenedor-pagos]'), { total: totalInicial, id: idPagos });
+      pagos = crearPagos(f.querySelector('[data-contenedor-pagos]'), { total: totalInicial, id: idPagos, cliente: () => f.querySelector('[name="clienteId"]')?.value.trim() || clienteFijo });
       const plan = f.querySelector('[name="membresiaId"]');
       const cliente = f.querySelector('[name="clienteId"]');
       const aviso = f.querySelector('[data-total-estimado]');
@@ -75,7 +75,7 @@ tabla = crearLista({
   acciones: (i) => [
     { texto: 'Detalle', permiso: 'inscripciones:leer', etiqueta: `Detalle de la inscripción ${i.id}`, ejecutar: () => verDetalle(`Inscripción ${i.id}`, () => inscripcionesModel.detalle(i.id)) },
     i.estado === 'P' && { texto: 'Cobrar', permiso: 'inscripciones:gestionar', tono: 'btn-primary', etiqueta: `Cobrar la inscripción ${i.id}`, ejecutar: () => dialogoConPagos({
-      titulo: `Cobrar la inscripción ${i.id}`, mensaje: `${i.plan || ''} · Titular: ${i.titular?.nombre || ''}`, campos: [], totalInicial: i.total, idPagos: `pagos-ins-${i.id}`,
+      titulo: `Cobrar la inscripción ${i.id}`, mensaje: `${i.plan || ''} · Titular: ${i.titular?.nombre || ''}`, campos: [], totalInicial: i.total, idPagos: `pagos-ins-${i.id}`, clienteFijo: String(i.titular?.clienteId ?? i.clienteId ?? ''),
       alConfirmar: (_, pagos) => inscripcionesModel.cobrar(i.id, pagos), exito: 'Inscripción cobrada.' }).then(async (m) => { if (m) { const f = await ofrecerFactura({ inscripcionId: i.id }); if (f) { await actualizarSinFactura(); tabla.recargar(); } return f ? `${m} ${f}` : m; } return m; }) },
     ['A', 'P'].includes(i.estado) && { texto: 'Agregar acompañante', secundaria: true, permiso: 'inscripciones:gestionar', etiqueta: `Agregar acompañante a la inscripción ${i.id}`, ejecutar: () => formulario({
       titulo: 'Agregar acompañante', campos: [{ nombre: 'clienteId', etiqueta: 'Cédula del acompañante', requerido: true, maxlength: 10 }], reglas: { clienteId: validarCedula },
@@ -85,7 +85,7 @@ tabla = crearLista({
       campos: [{ nombre: 'cedula', etiqueta: 'Cédula del acompañante', requerido: true, maxlength: 10, patron: CEDULA, mensajePatron: 'La cédula tiene 10 dígitos.' }],
       alConfirmar: (v) => inscripcionesModel.quitarIntegrante(i.id, v.cedula.trim()), exito: 'Acompañante quitado.' }) },
     ['A', 'V'].includes(i.estado) && { texto: 'Renovar', permiso: 'inscripciones:gestionar', etiqueta: `Renovar la inscripción ${i.id}`, ejecutar: async () => { await cargarPlanes(); return dialogoConPagos({
-      titulo: `Renovar la inscripción ${i.id}`, conPlan: true, totalInicial: precioPlan(i.membresiaId), idPagos: `pagos-renovar-${i.id}`,
+      titulo: `Renovar la inscripción ${i.id}`, conPlan: true, totalInicial: precioPlan(i.membresiaId), idPagos: `pagos-renovar-${i.id}`, clienteFijo: String(i.titular?.clienteId ?? i.clienteId ?? ''),
       campos: [{ nombre: 'membresiaId', etiqueta: 'Plan', tipo: 'select', requerido: true, opciones: opcionesPlanes(), valor: i.membresiaId }, { nombre: 'promocionId', etiqueta: 'Número de promoción (opcional)', tipo: 'number', paso: '1', min: 1 }, { nombre: 'empAutorizaId', etiqueta: 'Cédula del ADM que autoriza (si la promoción lo pide)', maxlength: 10, patron: CEDULA, mensajePatron: 'La cédula tiene 10 dígitos.' }],
       alConfirmar: (v, pagos) => inscripcionesModel.renovar(i.id, { membresiaId: v.membresiaId, ...(v.promocionId ? { promocionId: Number(v.promocionId) } : {}), ...(v.empAutorizaId ? { empAutorizaId: v.empAutorizaId } : {}), pagos }), exito: 'Inscripción renovada.' }); } },
     i.estado === 'A' && { texto: 'Suspender', secundaria: true, permiso: 'inscripciones:gestionar', etiqueta: `Suspender la inscripción ${i.id}`, ejecutar: () => formulario({

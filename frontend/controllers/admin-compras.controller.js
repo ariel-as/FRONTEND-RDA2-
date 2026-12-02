@@ -6,6 +6,7 @@ import { confirmarAccion } from './dialogo.controller.js';
 import { iniciarPantalla } from './admin-generico.controller.js';
 import { puede } from '../models/permisos.model.js';
 import { crearLista, formulario, verDetalle, enlazarBoton } from './lista-api.controller.js';
+import { devolverAProveedor } from './nota-credito.controller.js';
 
 const ESTADOS = { P: 'Pendiente', A: 'Autorizada', M: 'Recibida parcialmente', R: 'Recibida completa', X: 'Anulada' };
 const AYUDA_LINEAS = 'Una línea por producto: código, cantidad, costo unitario. Ejemplo: PF0001, 10, 12.50';
@@ -34,6 +35,7 @@ const tabla = crearLista({
       campos: [{ nombre: 'lineas', etiqueta: 'Líneas recibidas', tipo: 'textarea', requerido: true, ayuda: AYUDA_RECEPCION }, { nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', maxlength: 200 }],
       validarExtra: (_, v) => { const fallo = leerLineas(v.lineas, true).error; return fallo ? { campo: 'lineas', mensaje: fallo } : null; },
       alConfirmar: (v) => comprasModel.recibir(o.id, { items: leerLineas(v.lineas, true).items, ...(v.observacion ? { observacion: v.observacion.trim() } : {}) }), exito: 'Recepción registrada.' }) },
+    ['M', 'R'].includes(o.estado) && { texto: 'Devolver al proveedor', permiso: 'compras:gestionar', secundaria: true, etiqueta: `Devolver al proveedor mercadería de la orden ${o.id}`, ejecutar: () => devolverAProveedor(o.id) },
     ['P', 'A'].includes(o.estado) && { texto: 'Anular', permiso: 'compras:gestionar', tono: 'btn-outline-danger', etiqueta: `Anular la orden ${o.id}`, ejecutar: async () => (await confirmarAccion({ titulo: `Anular la orden ${o.id}`, mensaje: 'Esta acción no se puede deshacer.', textoConfirmar: 'Anular orden', alConfirmar: () => comprasModel.anular(o.id) }) ? 'Orden anulada.' : null) }
   ]
 });

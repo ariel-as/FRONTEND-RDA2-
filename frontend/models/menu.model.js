@@ -31,6 +31,7 @@ export const MENU_ADMIN = [
   { texto: 'Otras tablas', pagina: 'tablas.html', grupo: 'Administración', permiso: 'tablas' },
   { texto: 'Cierres de caja', pagina: 'caja.html#cierres', grupo: 'Contabilidad', permiso: 'caja:cierre' },
   { texto: 'Facturas', pagina: 'facturas.html', grupo: 'Contabilidad', permiso: 'facturas' },
+  { texto: 'Notas de crédito', pagina: 'notas-credito.html', grupo: 'Contabilidad', permiso: 'facturas:leer' },
   { texto: 'Reportes', pagina: 'reportes.html', grupo: 'Contabilidad', permiso: 'reportes' },
   { texto: 'Mensajes de contacto', pagina: 'mensajes.html', grupo: 'Comunicación', permiso: 'mensajes' },
   { texto: 'Notificaciones', pagina: 'notificaciones.html', grupo: 'Comunicación', permiso: null }

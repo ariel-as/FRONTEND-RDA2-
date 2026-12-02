@@ -6,7 +6,7 @@ import { formatearPrecio } from '../models/carrito.model.js';
  * El total siempre viene del servidor; el componente solo comprueba que los
  * montos sumen ese total antes de enviar.
  */
-export function pagosHtml({ id = 'pagos', total = 0, permitirAmbos = true, metodos = ['EF', 'TR'] } = {}) {
+export function pagosHtml({ id = 'pagos', total = 0, permitirAmbos = true, metodos = ['EF', 'TR'], conNota = false } = {}) {
   const opciones = [
     metodos.includes('EF') ? ['EF', 'Efectivo'] : null,
     metodos.includes('TR') ? ['TR', 'Transferencia'] : null,
@@ -15,7 +15,14 @@ export function pagosHtml({ id = 'pagos', total = 0, permitirAmbos = true, metod
   return `<fieldset class="pf-pagos border rounded p-3 mb-3" data-pagos="${escapar(id)}">
     <legend class="float-none w-auto px-2 fs-6 fw-bold mb-0">Forma de pago</legend>
     <p class="mb-2">Total a cobrar (calculado por el servidor): <strong data-pagos-total>${formatearPrecio(total)}</strong></p>
-    <div class="d-flex flex-wrap gap-3 mb-2">
+    ${conNota ? `<div class="border rounded p-2 mb-2" data-pagos-nc hidden>
+      <div class="row g-2">
+        <div class="col-12 col-sm-7"><label class="form-label" for="${escapar(id)}-nc">Nota de crédito</label><select class="form-select" id="${escapar(id)}-nc" name="${escapar(id)}-nc" aria-describedby="${escapar(id)}-nc-ayuda"><option value="">No usar nota de crédito</option></select></div>
+        <div class="col-12 col-sm-5" data-pagos-nc-monto hidden><label class="form-label" for="${escapar(id)}-monto-nc">Monto con la nota *</label><input class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" id="${escapar(id)}-monto-nc" name="${escapar(id)}-monto-nc" required disabled></div>
+      </div>
+      <p class="small mb-0 mt-1" id="${escapar(id)}-nc-ayuda">El cliente tiene saldo a favor. Se usa hasta el saldo de la nota y el resto se paga en efectivo o transferencia.</p>
+    </div>` : ''}
+    <div class="d-flex flex-wrap gap-3 mb-2" data-pagos-metodos>
       ${opciones.map(([valor, texto], i) => `<div class="form-check"><input class="form-check-input" type="radio" name="${escapar(id)}-metodo" id="${escapar(id)}-metodo-${valor}" value="${valor}" ${i === 0 ? 'checked' : ''}><label class="form-check-label" for="${escapar(id)}-metodo-${valor}">${escapar(texto)}</label></div>`).join('')}
     </div>
     <div class="row g-2">

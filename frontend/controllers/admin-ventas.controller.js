@@ -10,6 +10,7 @@ import { txt, dinero, fecha, estado, tablaHtml } from '../views/lista-api.view.j
 import { mostrarMensaje } from './validacion.controller.js';
 import { confirmarAccion } from './dialogo.controller.js';
 import { crearPagos } from './pagos.controller.js';
+import { registrarDevolucionVenta } from './nota-credito.controller.js';
 import { crearLista, formulario, verDetalle } from './lista-api.controller.js';
 
 const region = document.querySelector('[data-mensaje]');
@@ -225,7 +226,7 @@ async function cobrar() {
     titulo: 'Cobrar venta', textoConfirmar: 'Cobrar',
     mensaje: `Cliente: ${cliente}. ${lineas.length} línea(s). Total ${formatearPrecio(total)} (incluye IVA ${formatearPrecio(cotizacion.iva)}).`,
     contenido: '<div data-contenedor-pagos></div>',
-    alPreparar: (f) => { pagos = crearPagos(f.querySelector('[data-contenedor-pagos]'), { total, id: 'pagos-venta' }); },
+    alPreparar: (f) => { pagos = crearPagos(f.querySelector('[data-contenedor-pagos]'), { total, id: 'pagos-venta', cliente: () => cliente }); },
     validarExtra: () => (pagos.validar() ? null : 'Revisa la forma de pago: los montos deben sumar el total.'),
     alFallar: (fallo, _, nodo) => pagos?.ajustarDesdeError(fallo, nodo),
     alConfirmar: () => ventasModel.crear({ clienteId: cliente, items: itemsVenta(), pagos: pagos.obtener() }),
@@ -260,6 +261,7 @@ lista = crearLista({
   acciones: (v) => [
     { texto: 'Detalle', permiso: 'ventas:leer', etiqueta: `Detalle de la venta ${v.id}`, ejecutar: () => verDetalle(`Venta ${v.id}`, () => ventasModel.detalle(v.id)) },
     v.estado !== 'X' && sinFactura?.has(`venta:${v.id}`) && { texto: 'Generar factura', permiso: 'facturas:generar', secundaria: true, etiqueta: `Generar factura de la venta ${v.id}`, ejecutar: async () => { const m = await ofrecerFactura({ ventaId: v.id }); if (m) { await actualizarSinFactura(); lista.recargar(); } return m; } },
+    v.estado === 'C' && { texto: 'Registrar devolución', permiso: 'ventas:devolver', secundaria: true, etiqueta: `Registrar devolución de la venta ${v.id}`, ejecutar: () => registrarDevolucionVenta(v.id) },
     v.estado !== 'X' && { texto: 'Anular venta', permiso: 'ventas:anular', tono: 'btn-outline-danger', etiqueta: `Anular la venta ${v.id}`, ejecutar: () => formulario({
       titulo: `Anular la venta ${v.id}`, mensaje: 'Se devuelve el stock, los pagos pasan a devolución y la factura queda por anular en el SRI. No se puede deshacer.', tono: 'peligro', textoConfirmar: 'Anular venta',
       campos: [{ nombre: 'motivo', etiqueta: 'Motivo', tipo: 'textarea', requerido: true, maxlength: 200 }],
