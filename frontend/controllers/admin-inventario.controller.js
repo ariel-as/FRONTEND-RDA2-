@@ -204,8 +204,8 @@ function accionesAlerta(fila, grupo) {
 async function recibirMercaderia(productoId = '') {
   const m = await formulario({
     titulo: 'Recibir mercadería sin orden', textoConfirmar: 'Registrar ingreso',
-    campos: [{ nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, valor: productoId, opciones: [{ valor: '', texto: 'Selecciona un producto' }, ...productos.map((p) => ({ valor: p.id, texto: `${p.nombre} (${p.id})` }))] }, { nombre: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', paso: '1', min: 1, requerido: true }, { nombre: 'costoUnit', etiqueta: 'Costo unitario', tipo: 'number', min: 0, requerido: true },
-      { nombre: 'fechaCaducidad', etiqueta: 'Fecha de caducidad (si el producto la controla)', tipo: 'date' }, { nombre: 'numFabricante', etiqueta: 'Lote del fabricante', maxlength: 30 }, { nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', maxlength: 200 }],
+    campos: [{ nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, valor: productoId, opciones: [{ valor: '', texto: 'Selecciona un producto' }, ...productos.map((p) => ({ valor: p.id, texto: `${p.nombre} (${p.id})` }))] }, { nombre: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', paso: '1', min: 1, requerido: true }, { nombre: 'costoUnit', etiqueta: 'Costo unitario', tipo: 'number', min: 0, requerido: true, ayuda: 'Lo que pagó el gimnasio por unidad, sin IVA' },
+      { nombre: 'fechaCaducidad', etiqueta: 'Fecha de caducidad (si el producto la controla)', tipo: 'date' }, { nombre: 'numFabricante', etiqueta: 'Lote del fabricante', maxlength: 30, ayuda: 'Código impreso en el envase, ej. L2405A (opcional)' }, { nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', maxlength: 200, ayuda: 'Ej.: llegaron 24, se reciben 23 (1 rota)' }],
     alConfirmar: (v) => inventarioModel.recibir({ productoId: v.productoId, cantidad: Number(v.cantidad), costoUnit: Number(v.costoUnit), ...(v.fechaCaducidad ? { fechaCaducidad: v.fechaCaducidad } : {}), ...(v.numFabricante ? { numFabricante: v.numFabricante.trim() } : {}), ...(v.observacion ? { observacion: v.observacion.trim() } : {}) }),
     exito: 'Mercadería registrada.'
   });
@@ -269,6 +269,11 @@ s('#pantalla-alertas [data-alertas]')?.addEventListener('click', async (evento) 
   }
 });
 
+function hoyIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function recargarTodo() {
   lotes?.recargar();
   kardex?.recargar();
@@ -280,10 +285,35 @@ enlazarBoton('[data-recibir]', 'inventario:gestionar', recibirMercaderia);
 
 enlazarBoton('[data-ajustar]', 'inventario:gestionar', async () => {
   const m = await formulario({
-    titulo: 'Ajuste de inventario', textoConfirmar: 'Registrar ajuste', mensaje: 'Usa una cantidad positiva para sumar y negativa para restar.',
-    campos: [{ nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, opciones: [{ valor: '', texto: 'Selecciona un producto' }, ...productos.map((p) => ({ valor: p.id, texto: `${p.nombre} (${p.id})` }))] }, { nombre: 'cantidad', etiqueta: 'Cantidad (+ o −)', tipo: 'number', paso: '1', requerido: true }, { nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', requerido: true, maxlength: 200 }],
-    validarExtra: (_, v) => (Number(v.cantidad) === 0 ? { campo: 'cantidad', mensaje: 'La cantidad no puede ser cero.' } : null),
-    alConfirmar: (v) => inventarioModel.ajustar({ productoId: v.productoId, cantidad: Number(v.cantidad), observacion: v.observacion.trim() }),
+    titulo: 'Ajuste de inventario', textoConfirmar: 'Registrar ajuste', mensaje: 'Usa una cantidad positiva para sumar y negativa para restar. Para mercadería nueva usa Recibir mercadería; el ajuste es para correcciones (dañados, perdidos, no contados o bonificaciones).',
+    campos: [{ nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, opciones: [{ valor: '', texto: 'Selecciona un producto' }, ...productos.map((p) => ({ valor: p.id, texto: `${p.nombre} (${p.id})` }))] }, { nombre: 'cantidad', etiqueta: 'Cantidad (+ o −)', tipo: 'number', paso: '1', requerido: true },
+      { nombre: 'fechaCaducidad', etiqueta: 'Fecha de caducidad del lote', tipo: 'date', requerido: true }, { nombre: 'costoUnit', etiqueta: 'Costo unitario (opcional)', tipo: 'number', min: 0 },
+      { nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', requerido: true, maxlength: 200 }],
+    alPreparar: (form) => {
+      const obs = form.querySelector('[name="observacion"]');
+      if (obs) obs.placeholder = 'Ej.: 1 unidad en mal estado, envase roto';
+      const fecha = form.querySelector('[name="fechaCaducidad"]');
+      if (fecha) fecha.min = hoyIso();
+      const actualizar = () => {
+        const producto = productos.find((p) => String(p.id) === String(form.querySelector('[name="productoId"]')?.value));
+        const mostrar = Number(form.querySelector('[name="cantidad"]')?.value) > 0 && Boolean(producto) && esFefo(producto);
+        ['fechaCaducidad', 'costoUnit'].forEach((nombre) => {
+          const control = form.querySelector(`[name="${nombre}"]`);
+          if (!control) return;
+          control.disabled = !mostrar;
+          control.closest('.pf-dialogo-campo').hidden = !mostrar;
+        });
+      };
+      form.querySelector('[name="productoId"]')?.addEventListener('change', actualizar);
+      form.querySelector('[name="cantidad"]')?.addEventListener('input', actualizar);
+      actualizar();
+    },
+    validarExtra: (form, v) => {
+      if (Number(v.cantidad) === 0) return { campo: 'cantidad', mensaje: 'La cantidad no puede ser cero.' };
+      if (!form.querySelector('[name="fechaCaducidad"]').disabled && v.fechaCaducidad && v.fechaCaducidad < hoyIso()) return { campo: 'fechaCaducidad', mensaje: 'La fecha de caducidad no puede estar en el pasado.' };
+      return null;
+    },
+    alConfirmar: (v) => inventarioModel.ajustar({ productoId: v.productoId, cantidad: Number(v.cantidad), observacion: v.observacion.trim(), ...(v.fechaCaducidad ? { fechaCaducidad: v.fechaCaducidad } : {}), ...(v.costoUnit ? { costoUnit: Number(v.costoUnit) } : {}) }),
     exito: 'Ajuste registrado.'
   });
   if (m) recargarTodo();
