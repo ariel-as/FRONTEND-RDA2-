@@ -6,6 +6,9 @@ import { CLAVES, leerCookie, escribirCookie, leerSesion, escribirSesion } from '
 import { esAdm, puede } from '../models/permisos.model.js';
 import { INICIO_PANEL, entradaDePagina, menuVisible } from '../models/menu.model.js';
 import { construirValidador, mostrarMensaje } from './validacion.controller.js';
+import { activarVerContrasena } from '../views/contrasena.view.js';
+
+activarVerContrasena();
 import { escapar, mostrarAviso } from '../views/componentes.view.js';
 import { pintarMenuAdmin, pintarSinAcceso, pintarMigas } from '../views/menu.view.js';
 import { accesosDirectosHtml, indicadorHtml } from '../views/dashboard.view.js';

@@ -7,6 +7,9 @@ import { iniciarNutricion } from './nutricion.controller.js';
 import { iniciarMisPedidos, iniciarMiCuenta } from './pedidos.controller.js';
 import { mostrarAviso } from '../views/componentes.view.js';
 import { raizSitio } from '../models/storage.model.js';
+import { activarVerContrasena } from '../views/contrasena.view.js';
+
+activarVerContrasena();
 
 // La restauración nativa ocurre antes de que terminen de pintarse las tarjetas.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
