@@ -1,4 +1,5 @@
 import './admin.controller.js';
+import { olvidarDatosGimnasio } from './gimnasio-publico.controller.js';
 import { gimnasioModel, lista } from '../models/fase2.model.js';
 import { puede } from '../models/permisos.model.js';
 import { escapar } from '../views/componentes.view.js';
@@ -45,7 +46,7 @@ if (form && document.body.dataset.sinAcceso !== 'true') {
     alEnviar: async () => {
       const body = {};
       [...form.elements].forEach((c) => { if (c.name && c.value !== '') body[c.name] = NUMERICOS.has(c.name) ? Number(c.value) : c.value.trim(); });
-      try { await gimnasioModel.guardar(body); mostrarMensaje(region, 'Datos del gimnasio guardados.', 'exito'); return true; }
+      try { await gimnasioModel.guardar(body); olvidarDatosGimnasio(); mostrarMensaje(region, 'Datos del gimnasio guardados.', 'exito'); return true; }
       catch (error) { mostrarErroresServidor(form, error); mostrarMensaje(region, error.mensaje || 'No se pudieron guardar los datos.', 'error'); return false; }
     }
   });
@@ -58,7 +59,7 @@ if (form && document.body.dataset.sinAcceso !== 'true') {
     });
     const incompleto = dias.findIndex((d) => d.abierto === 'S' && (!d.horaApertura || !d.horaCierre || d.horaApertura >= d.horaCierre));
     if (incompleto >= 0) { mostrarMensaje(region, `Revisa el horario de ${filasHorario[incompleto].dia}: la apertura debe ser antes del cierre.`, 'error'); f[`apertura-${incompleto}`].focus(); return; }
-    try { await gimnasioModel.guardarHorario(dias); mostrarMensaje(region, 'Horario de atención guardado.', 'exito'); }
+    try { await gimnasioModel.guardarHorario(dias); olvidarDatosGimnasio(); mostrarMensaje(region, 'Horario de atención guardado.', 'exito'); }
     catch (error) { mostrarMensaje(region, error.mensaje || 'No se pudo guardar el horario.', 'error'); }
   });
   cargarDatos();

@@ -1,4 +1,5 @@
-﻿import { obtenerProductos, obtenerPlanes, obtenerClases, obtenerEntrenadores, obtenerGimnasio, enviarContacto, obtenerNiveles } from '../models/catalogo.model.js';
+﻿import { obtenerProductos, obtenerPlanes, obtenerClases, obtenerEntrenadores, enviarContacto, obtenerNiveles } from '../models/catalogo.model.js';
+import { datosGimnasio, pintarDatosGimnasio } from './gimnasio-publico.controller.js';
 import { descripcionServicio } from '../models/presentacion.model.js';
 import { carrito } from '../models/carrito.model.js';
 import { escapar, mostrarAviso, renderizar, vacio, tarjetaProducto, tarjetaPlan, tarjetaClase, tarjetaEntrenador, tarjetaServicio, seccionCategoriaTienda } from '../views/componentes.view.js';
@@ -63,7 +64,7 @@ export async function iniciarInicio(){
   iniciarEventoReintento();
   try {
     const [productos, planes, clases, entrenadores, gimnasio] = await Promise.all([
-      obtenerProductos(), obtenerPlanes(), obtenerClases(), obtenerEntrenadores(), obtenerGimnasio()
+      obtenerProductos(), obtenerPlanes(), obtenerClases(), obtenerEntrenadores(), datosGimnasio()
     ]);
     productosActuales = productos.datos || [];
     planesActuales = planes.datos || [];
@@ -72,7 +73,7 @@ export async function iniciarInicio(){
     pintarClases(clases, entrenadores.datos || []);
     pintarEntrenadores(entrenadores);
     pintarServicios(gimnasio);
-    pintarContacto(gimnasio);
+    pintarDatosGimnasio(gimnasio);
     pintarRutinas(planes);
     anunciarOrigenDatos([productos, planes, clases, entrenadores, gimnasio]);
     if (!contactoIniciado) { iniciarContacto(); contactoIniciado = true; }
@@ -176,16 +177,6 @@ async function pintarRutinas(planes){
   select('[data-planes-rutina]')?.remove();
   cont.insertAdjacentHTML('afterend', `<p class="mt-4 text-neutral-300" data-planes-rutina>${escapar(texto)} <a href="#planes" class="font-semibold text-pf-amarillo underline">Ver planes</a></p>`);
 }
-// Contacto: horarios de atención y teléfono del gimnasio.
-function pintarContacto(gimnasio){
-  const lista = select('[data-gimnasio-horarios]');
-  if (lista && gimnasio?.horarios?.length) {
-    lista.innerHTML = gimnasio.horarios.map((h) => `<li class="text-neutral-300"><span class="font-semibold text-white">${escapar(h.dia)}:</span> ${h.abierto === 'N' ? 'Cerrado' : `${escapar(String(h.horaApertura || '').slice(0, 5))} a ${escapar(String(h.horaCierre || '').slice(0, 5))}`}</li>`).join('');
-  }
-  if (!gimnasio?.telefono) return;
-  document.querySelectorAll('[data-gimnasio-telefono]').forEach((n) => { n.textContent = gimnasio.telefono; n.setAttribute('href', `tel:${gimnasio.telefono}`); });
-}
-
 function iniciarContacto(){
   const formulario = select('#formulario-contacto'); if(!formulario) return;
   const region = select('#mensaje-contacto');

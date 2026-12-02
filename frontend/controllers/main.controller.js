@@ -8,6 +8,7 @@ import { iniciarMisPedidos, iniciarMiCuenta } from './pedidos.controller.js';
 import { mostrarAviso } from '../views/componentes.view.js';
 import { raizSitio } from '../models/storage.model.js';
 import { activarVerContrasena } from '../views/contrasena.view.js';
+import { iniciarDatosGimnasio } from './gimnasio-publico.controller.js';
 
 activarVerContrasena();
 
@@ -30,6 +31,7 @@ async function main(){
   try {
     iniciarComunes();
     iniciarPanelCarrito();
+    iniciarDatosGimnasio().catch(() => {});
     const pagina = document.body.dataset.pagina;
     switch (pagina) {
       case 'inicio': await iniciarInicio(); break;
