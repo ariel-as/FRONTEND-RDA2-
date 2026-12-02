@@ -83,6 +83,25 @@ function extraerLotes(respuesta) {
   return listaDe(respuesta).sort((a, b) => String(a.fechaCaducidad || '9999').localeCompare(String(b.fechaCaducidad || '9999')) || String(a.producto?.nombre || nombreProducto(a.productoId)).localeCompare(String(b.producto?.nombre || nombreProducto(b.productoId)), 'es'));
 }
 
+function irAlKardex() {
+  const titulo = s('#titulo-kardex');
+  if (!titulo) return;
+  titulo.tabIndex = -1;
+  requestAnimationFrame(() => {
+    const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    s('#pantalla-kardex')?.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    titulo.focus({ preventScroll: true });
+  });
+}
+
+function cantidadKardex(k) {
+  const entrada = k.sentido === 'I';
+  const salida = k.sentido === 'E';
+  if (!entrada && !salida) return txt(k.cantidad);
+  const n = Math.abs(Number(k.cantidad) || 0);
+  return `<span class="pf-num fw-semibold ${entrada ? 'text-success' : 'text-danger'}">${entrada ? '+' : '−'}${escapar(n)} <span class="small fw-normal">${entrada ? 'Entrada' : 'Salida'}</span></span>`;
+}
+
 async function verKardex(lote) {
   const productoId = String(lote?.productoId ?? '');
   const select = s('#kardex-producto');
@@ -92,6 +111,7 @@ async function verKardex(lote) {
   }
   mostrarPestana('#tab-lotes');
   kardex?.recargar();
+  irAlKardex();
   return null;
 }
 
@@ -130,7 +150,7 @@ const selectKardex = document.querySelector('#kardex-producto');
 const kardex = crearLista({
   raiz: '#pantalla-kardex', caption: 'Kárdex del producto',
   cargar: (p) => (selectKardex?.value ? inventarioModel.kardex(selectKardex.value, p) : Promise.resolve([])),
-  columnas: [['Fecha', (k) => fecha(k.fecha, true)], ['Movimiento', (k) => txt(k.tipoMovimiento || k.tipoMovimientoId)], ['Lote', (k) => txt(k.loteProductoId)], ['Cantidad', (k) => txt(k.cantidad)], ...(VER_COSTOS ? [['Costo unitario', (k) => dinero(k.costoUnit)]] : []),
+  columnas: [['Fecha', (k) => fecha(k.fecha, true)], ['Movimiento', (k) => txt(k.descripcion || k.tipo)], ['Lote', (k) => txt(k.loteProductoId)], ['Cantidad', cantidadKardex], ...(VER_COSTOS ? [['Costo unitario', (k) => dinero(k.costoUnit)]] : []),
     ['Saldo cantidad', (k) => txt(k.saldoCantidad)], ...(VER_COSTOS ? [['Costo promedio', (k) => dinero(k.costoPromedio)], ['Saldo valor', (k) => dinero(k.saldoValor)]] : []), ['Observación', (k) => txt(k.observacion)]]
 });
 selectKardex?.addEventListener('change', () => kardex?.recargar());
