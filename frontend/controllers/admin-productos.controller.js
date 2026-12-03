@@ -57,7 +57,7 @@ export async function iniciarProductosAdmin(){
 
 async function cargarCategorias(){
   try{ const cats = await adminModel.categorias(); const sel=s('#categoriaId'); if(sel) sel.innerHTML = `<option value="">Selecciona</option>` + (cats||[]).map(c=>`<option value="${escapar(c.id)}">${escapar(c.descripcion||c.nombre||c.id)}</option>`).join(''); }
-  catch(error){ const sel=s('#categoriaId'); if(sel){ let aviso=document.getElementById('categoriaId-carga'); if(!aviso){ aviso=document.createElement('p'); aviso.id='categoriaId-carga'; aviso.className='form-text text-danger mb-0'; aviso.setAttribute('role','alert'); sel.insertAdjacentElement('afterend', aviso); sel.setAttribute('aria-describedby', [sel.getAttribute('aria-describedby'), aviso.id].filter(Boolean).join(' ')); } aviso.textContent = `No se pudieron cargar las categorías: ${error?.mensaje || 'intenta de nuevo más tarde'}.`; } }
+  catch(error){ const sel=s('#categoriaId'); if(sel){ let aviso=document.getElementById('categoriaId-carga'); if(!aviso){ aviso=document.createElement('p'); aviso.id='categoriaId-carga'; aviso.className='form-text text-danger-emphasis mb-0'; aviso.setAttribute('role','alert'); sel.insertAdjacentElement('afterend', aviso); sel.setAttribute('aria-describedby', [sel.getAttribute('aria-describedby'), aviso.id].filter(Boolean).join(' ')); } aviso.textContent = `No se pudieron cargar las categorías: ${error?.mensaje || 'intenta de nuevo más tarde'}.`; } }
 }
 
 async function cargarUnidades(){
