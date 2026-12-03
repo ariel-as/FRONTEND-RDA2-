@@ -86,3 +86,4 @@ Aplicado sobre `main` según `RONDA2_FRONTEND.md`, con un commit por punto y com
 
 ## CI
 Ver la última línea de este archivo.
+- `git push rda2 main` del commit `01f52c0`: workflow «CI/CD Planeta Fitness» de `ariel-as/FRONTEND-RDA2-` (run 47016048425) en **success**, verificado con la API pública de GitHub.
