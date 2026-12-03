@@ -463,6 +463,64 @@ await visitar('CLI', 'cliente/checkout.html', async (page) => {
   return (/Banco Pichincha/.test(html) && /2205871430/.test(html) && /Lenin Caiza/.test(html) && /1799999999/.test(html) && /datos ficticios para el proyecto/.test(html) && /data-copiar-cuenta/.test(html) && /aria-live="polite"/.test(html)) || `transferencia: ${html.slice(0, 120)}`;
 });
 
+// Ronda 2 del frontend (R2-F1 a R2-F5): solo lo que cambió.
+await visitar('ADM', 'admin/inventario.html?pestana=lotes', async (page) => {
+  await page.waitForSelector('#pantalla-lotes tbody tr');
+  const filtro = await page.locator('#lotes-estado option').allInnerTexts();
+  const fila = (id) => page.locator('#pantalla-lotes tbody tr', { has: page.locator(`th:text-is("${id}")`) });
+  // L-002 tiene tres acciones: la baja queda en «Más acciones».
+  await fila('L-002').locator('[data-mas-acciones]').click();
+  await page.waitForSelector('dialog[open]');
+  const bajaCaducado = await page.locator('dialog[open]').getByRole('button', { name: /Dar de baja el lote L-002$/ }).count();
+  await page.keyboard.press('Escape');
+  const bajaVigente = await page.getByRole('button', { name: 'Dar de baja el lote L-001', exact: true }).count();
+  const agotado = await fila('L-003').evaluate((tr) => tr.children[tr.children.length - 2].textContent.trim());
+  const ok = JSON.stringify(filtro) === JSON.stringify(['Todos', 'Disponible', 'Agotado', 'Caducado, pendiente de baja / Dado de baja', 'Bloqueado']) && bajaCaducado === 1 && bajaVigente === 0 && agotado === 'Agotado';
+  return ok || `lotes: ${JSON.stringify({ filtro, bajaCaducado, bajaVigente, agotado })}`;
+});
+await visitar('ADM', 'admin/compras.html', async (page) => {
+  await page.route('**/admin/proveedores/*/productos', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ status: 'error', mensaje: 'Proveedor no encontrado.' }) }));
+  await page.waitForSelector('[data-catalogo-proveedor]');
+  const clase = await page.locator('[data-catalogo-proveedor]').first().getAttribute('class');
+  await page.locator('[data-catalogo-proveedor]').first().click();
+  const aviso = page.locator('#pantalla-proveedor [data-mensaje]');
+  await aviso.waitFor({ state: 'visible' });
+  const r = { texto: await aviso.innerText(), rol: await aviso.getAttribute('role'), clase };
+  return (r.texto === 'Proveedor no encontrado.' && r.rol === 'alert' && /btn-outline-primary/.test(clase)) || `catálogo: ${JSON.stringify(r)}`;
+});
+await visitar('ADM', 'admin/tablas.html?tabla=proveedor', async (page, llamadas, cuerpos) => {
+  await page.route(/\/admin\/tablas\/proveedor\/meta/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ idCampos: ['id'], columnas: [
+    { nombre: 'id', tipo: 'String', requerido: true, esId: true, patron: { regex: '^\d{10}(\d{3})?$', mensaje: 'La cédula tiene 10 dígitos y el RUC 13' } },
+    { nombre: 'codigoProveedor', tipo: 'String' },
+    { nombre: 'estado', tipo: 'String', requerido: true, opciones: [{ valor: 'A', texto: 'Activo' }, { valor: 'I', texto: 'Inactivo' }] }] }) }));
+  // La lista simulada de tablas no trae proveedor: se agrega solo para esta comprobación.
+  await page.route(/\/admin\/tablas(\?.*)?$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(['proveedor']) }));
+  await page.reload();
+  await page.locator('#pantalla-tabla [data-nuevo]').click();
+  const form = page.locator('form:has([data-guardar-modal])');
+  const id = form.locator('[name="id"]');
+  await id.waitFor();
+  const etiquetas = await form.locator('label').evaluateAll((x) => x.map((y) => y.textContent.replace('*', '').trim()).filter(Boolean));
+  const estados = await form.locator('select[name="estado"] option').allInnerTexts();
+  await id.fill('PR001');
+  await form.locator('select[name="estado"]').selectOption('A');
+  await page.click('[data-guardar-modal]');
+  await page.waitForTimeout(300);
+  const error = await id.evaluate((c) => ({ invalido: c.getAttribute('aria-invalid'), texto: (c.getAttribute('aria-describedby') || '').split(' ').map((i) => document.getElementById(i)?.textContent || '').join(' ') }));
+  const enviado = cuerpos.some((c) => c.metodo === 'POST' && c.ruta === '/admin/tablas/proveedor');
+  const ok = etiquetas.includes('Cédula o RUC') && etiquetas.includes('Código proveedor') && estados.includes('Activo') && estados.includes('Inactivo') && error.invalido === 'true' && /RUC 13/.test(error.texto) && !enviado;
+  return ok || `tablas: ${JSON.stringify({ etiquetas, estados, error, enviado })}`;
+});
+await visitar('CLI', 'index.html', async (page) => {
+  const r = await page.evaluate(async () => {
+    const { stockTexto } = await import('../views/lista-api.view.js');
+    const { tarjetaProducto } = await import('../views/componentes.view.js');
+    return { panel: stockTexto({ stock: 10, stockVendible: 0 }), igual: stockTexto({ stock: 7, stockVendible: 7 }), tarjeta: tarjetaProducto({ id: 'PX', nombre: 'Proteína', precio: 10, stock: 0, disponible: false }) };
+  });
+  const ok = /Stock 10 \(vendible 0\)/.test(r.panel) && /Hay unidades caducadas pendientes de baja/.test(r.panel) && !/vendible/.test(r.igual) && /Agotado/.test(r.tarjeta) && !/data-accion="agregar"/.test(r.tarjeta);
+  return ok || `stock vendible: ${JSON.stringify(r)}`;
+});
+
 await navegador.close();
 servidor.kill();
 console.log(`\n${fallos === 0 ? 'OK' : 'FALLA'} Prueba de humo: ${fallos} fallo(s).`);
