@@ -3,6 +3,20 @@ import { adminModel } from '../models/admin.model.js';
 import { iniciarPantalla } from './admin-generico.controller.js';
 import { mostrarMensaje } from './validacion.controller.js';
 import { escapar } from '../views/componentes.view.js';
+import { etiquetaCampo } from '../views/admin.view.js';
+
+// Etiquetas legibles y con tildes para los nombres de columna.
+const TILDES = { codigo: 'código', descripcion: 'descripción', telefono: 'teléfono', direccion: 'dirección', numero: 'número', categoria: 'categoría', minimo: 'mínimo', minima: 'mínima', maximo: 'máximo', maxima: 'máxima', razon: 'razón', observacion: 'observación', creacion: 'creación', actualizacion: 'actualización', duracion: 'duración', genero: 'género', dia: 'día', dias: 'días', calorias: 'calorías', electronico: 'electrónico', credito: 'crédito', metodo: 'método', comision: 'comisión', autorizacion: 'autorización', emision: 'emisión', recepcion: 'recepción', devolucion: 'devolución', inscripcion: 'inscripción', membresia: 'membresía', cedula: 'cédula', pais: 'país', publico: 'público', contrasena: 'contraseña', sesion: 'sesión', ultimo: 'último', ultima: 'última', informacion: 'información', medicion: 'medición', caracteristica: 'característica', categorias: 'categorías', anio: 'año', valoracion: 'valoración', notificacion: 'notificación', ubicacion: 'ubicación', clasificacion: 'clasificación', especificacion: 'especificación', titulo: 'título', musculo: 'músculo', tecnica: 'técnica', periodo: 'período', razonsocial: 'razón social' };
+function etiquetaColumna(col, tabla) {
+  if (tabla === 'proveedor' && col.nombre === 'id') return 'Cédula o RUC';
+  const base = col.etiqueta && col.etiqueta !== col.nombre ? col.etiqueta : etiquetaCampo(col.nombre);
+  const texto = String(base).replace(/[A-Za-zÁÉÍÓÚáéíóúñÑ]+/g, (p) => {
+    const t = TILDES[p.toLowerCase()];
+    if (!t) return p;
+    return p[0] === p[0].toUpperCase() ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  });
+  return texto;
+}
 
 const selector = document.querySelector('[data-selector-tabla]');
 const raiz = document.querySelector('#pantalla-tabla');
@@ -45,7 +59,7 @@ if (elegida) {
   selector.value = elegida.tabla;
   raiz.dataset.tabla = elegida.tabla;
   titulo.textContent = elegida.tabla + (elegida.lectura ? ' (solo lectura)' : '');
-  iniciarPantalla({ raiz, tabla: elegida.tabla, titulo: elegida.tabla, soloLectura: elegida.lectura });
+  iniciarPantalla({ raiz, tabla: elegida.tabla, titulo: elegida.tabla, soloLectura: elegida.lectura, valoresDeMeta: true, etiquetaColumna });
   document.querySelector('[data-recargar]')?.addEventListener('click', () => window.location.reload());
 }
 

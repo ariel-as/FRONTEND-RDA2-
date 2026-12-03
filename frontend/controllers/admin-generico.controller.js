@@ -102,6 +102,7 @@ function columnasVista(inst) {
 
 function etiqueta(inst, col) {
   if (inst.config.etiquetas?.[col.nombre]) return inst.config.etiquetas[col.nombre];
+  if (typeof inst.config.etiquetaColumna === 'function') return inst.config.etiquetaColumna(col, inst.tabla);
   return col.etiqueta && col.etiqueta !== col.nombre ? col.etiqueta : etiquetaCampo(col.nombre);
 }
 
@@ -345,6 +346,9 @@ async function cargarFormulario(inst, clave, modo) {
         : inst.config.opciones[col.nombre];
     } else if (inst.config.opcionesFijas?.[col.nombre]) {
       opciones = opcionesDeMapa(inst.config.opcionesFijas[col.nombre]);
+    } else if (inst.config.valoresDeMeta && Array.isArray(col.opciones) && col.opciones.length) {
+      // Valores fijos que da la meta del backend (opción del panel de Tablas).
+      opciones = col.opciones;
     } else if (fk) {
       opciones = inst.opcionesCache[fk] || [];
     }
@@ -357,8 +361,8 @@ async function cargarFormulario(inst, clave, modo) {
       soloLectura,
       obligatorio: inst.config.obligatorios?.includes(col.nombre) ? true : undefined,
       ayuda: inst.config.ayudas?.[col.nombre] || '',
-      patron: inst.config.patrones?.[col.nombre],
-      mensajePatron: inst.config.mensajesPatron?.[col.nombre]
+      patron: inst.config.patrones?.[col.nombre] ?? (inst.config.valoresDeMeta ? col.patron?.regex : undefined),
+      mensajePatron: inst.config.mensajesPatron?.[col.nombre] ?? (inst.config.valoresDeMeta ? col.patron?.mensaje : undefined)
     }));
   }
   campos.innerHTML = fragmentos.join('');
