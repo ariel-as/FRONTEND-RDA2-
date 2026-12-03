@@ -65,7 +65,8 @@ function imagenConWebp(ruta, atributos) {
 export function tarjetaProducto(producto) {
   const stock = Number(producto.stock ?? 0);
   const disponible = producto.disponible !== false && stock > 0;
-  const motivo = producto.disponible === false ? 'No disponible' : 'Agotado';
+  // stock ya es el vendible (catalogo.model): sin unidades vendibles es «Agotado», aunque el servidor mande disponible: false.
+  const motivo = stock <= 0 ? 'Agotado' : 'No disponible';
   const insignias = !disponible
     ? `<span class="ml-2 inline-block rounded-full border border-pf-linea px-2 py-0.5 text-xs font-bold text-pf-amarillo">${motivo}</span>`
     : '';
