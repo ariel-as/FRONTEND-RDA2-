@@ -55,7 +55,7 @@ async function cargarProductosActivos() {
 }
 const camposCatalogo = (it = {}) => [
   { nombre: 'costoUnit', etiqueta: 'Costo pactado (sin IVA)', tipo: 'number', min: 0, paso: '0.0001', requerido: true, valor: it.costoUnit ?? '' },
-  { nombre: 'codigoProveedor', etiqueta: 'Código del proveedor (opcional)', maxlength: 30, valor: it.codigoProveedor ?? '' },
+  { nombre: 'codigoProveedor', etiqueta: 'Código del producto en la lista del proveedor (opcional)', maxlength: 30, valor: it.codigoProveedor ?? '', ayuda: 'Solo si el proveedor usa su propio código, ej. MON-473. Si no lo sabes, déjalo vacío.' },
   { nombre: 'cantidadMinima', etiqueta: 'Cantidad mínima por pedido (opcional)', tipo: 'number', paso: '1', min: 1, valor: it.cantidadMinima ?? '' }
 ];
 const cuerpoCatalogo = (v, estadoItem) => ({ costoUnit: Number(v.costoUnit), ...(v.codigoProveedor?.trim() ? { codigoProveedor: v.codigoProveedor.trim() } : {}), ...(v.cantidadMinima ? { cantidadMinima: Number(v.cantidadMinima) } : {}), ...(estadoItem ? { estado: estadoItem } : {}) });
@@ -237,7 +237,7 @@ if (cuerpoProveedores && puede('compras')) {
     [...cuerpoProveedores.rows].forEach((tr, i) => {
       const p = filasProveedor[i];
       if (!p || tr.querySelector('[data-catalogo-proveedor]')) return;
-      tr.lastElementChild?.insertAdjacentHTML('beforeend', ` <button type="button" class="btn btn-sm btn-outline-secondary" data-catalogo-proveedor="${escapar(p.id)}" aria-label="Productos que vende ${escapar(p.nombre || p.id)}">Productos que vende</button>`);
+      tr.lastElementChild?.insertAdjacentHTML('beforeend', ` <button type="button" class="btn btn-sm btn-outline-primary" data-catalogo-proveedor="${escapar(p.id)}" aria-label="Productos que vende ${escapar(p.nombre || p.id)}">Productos que vende</button>`);
     });
   }).observe(cuerpoProveedores, { childList: true });
   cuerpoProveedores.addEventListener('click', (e) => {
