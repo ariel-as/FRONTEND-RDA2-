@@ -18,7 +18,7 @@ const ESTADOS = { C: 'Completada', X: 'Anulada' };
 const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
 let productos = [];
 let lineas = [];
-const stockDe = (producto) => (producto?.disponible === false ? 0 : Math.max(0, Number(producto?.stock ?? 0)));
+const stockDe = (producto) => (producto?.disponible === false ? 0 : Math.max(0, Number(producto?.stockVendible ?? producto?.stock ?? 0)));
 const cantidadEnLineas = (id) => lineas.filter((l) => String(l.producto.id) === String(id)).reduce((total, l) => total + l.cantidad, 0);
 
 function actualizarStockFormulario() {

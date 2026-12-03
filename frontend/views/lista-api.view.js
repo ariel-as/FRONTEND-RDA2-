@@ -76,6 +76,10 @@ export function proximaCaducidad(productoId, lotes = []) {
 export function stockTexto(producto) {
   const stock = Number(producto?.stock ?? producto?.cantidadDisponible ?? 0);
   const minimo = Number(producto?.stockMin ?? producto?.stock_min ?? 0);
+  // Con unidades caducadas pendientes de baja, stock y stock vendible difieren: se muestran ambos.
+  if (producto?.stockVendible !== undefined && producto?.stockVendible !== null && Number(producto.stockVendible) !== stock) {
+    return `<span class="pf-num">Stock ${stock} (vendible ${Number(producto.stockVendible)})</span><div class="small text-danger-emphasis">Hay unidades caducadas pendientes de baja</div>`;
+  }
   if (stock <= 0) return '<span class="badge text-bg-secondary">Sin stock</span>';
   if (minimo > 0 && stock <= minimo) return `<span class="badge text-bg-warning">${stock} · Stock mínimo</span>`;
   return `<span class="pf-num">${stock}</span>`;

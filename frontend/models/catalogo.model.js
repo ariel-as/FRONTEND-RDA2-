@@ -37,8 +37,9 @@ export function obtenerProductos() {
     imagen: rutaImagen(imagenProducto(p.id)),
     imagenUrl: p.imagenUrl || null,
     destacado: productoDestacado.has(String(p.id)),
-    disponible: p.disponible !== false && Number(p.stock ?? 0) > 0,
-    stock: Number(p.stock ?? 0)
+    // stockVendible excluye las unidades caducadas pendientes de baja.
+    disponible: p.disponible !== false && Number(p.stockVendible ?? p.stock ?? 0) > 0,
+    stock: Number(p.stockVendible ?? p.stock ?? 0)
   }));
 }
 
