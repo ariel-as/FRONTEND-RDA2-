@@ -57,9 +57,11 @@ export async function mostrarNota(notaOId, aviso = '') {
 async function devueltoDeVenta(venta) {
   const devuelto = {};
   if (!venta?.clienteId) return devuelto;
-  const notas = extraerLista(await notasCreditoModel.listar({ tipo: 'C', clienteId: venta.clienteId, limit: 100 }).catch(() => []))
+  // Si no se pueden leer las notas, se avisa en el diálogo (Object.defineProperty: no cuenta como producto).
+  const avisar = (error) => { Object.defineProperty(devuelto, 'error', { value: error?.mensaje || 'No se pudieron cargar las devoluciones anteriores de esta venta.', enumerable: false, configurable: true }); };
+  const notas = extraerLista(await notasCreditoModel.listar({ tipo: 'C', clienteId: venta.clienteId, limit: 100 }).catch((e) => { avisar(e); return []; }))
     .filter((n) => String(n.ventaId) === String(venta.id) && n.estado !== 'X');
-  const detalles = await Promise.all(notas.map((n) => notasCreditoModel.detalle(n.id).then(datos).catch(() => null)));
+  const detalles = await Promise.all(notas.map((n) => notasCreditoModel.detalle(n.id).then(datos).catch((e) => { avisar(e); return null; })));
   detalles.forEach((n) => (n?.detalle || []).forEach((d) => { devuelto[d.productoId] = (devuelto[d.productoId] || 0) + num(d.cantidad); }));
   return devuelto;
 }
@@ -79,7 +81,7 @@ export async function registrarDevolucionVenta(ventaId) {
     titulo: `Registrar devolución de la venta ${ventaId}`, textoConfirmar: 'Emitir nota de crédito',
     mensaje: 'Se emite una nota de crédito con saldo a favor del cliente; no se devuelve dinero por la caja. Se usa el precio y el IVA cobrados en la venta.',
     campos: [{ nombre: 'motivo', etiqueta: 'Motivo', tipo: 'textarea', requerido: true, maxlength: 200 }],
-    contenido: `<div class="table-responsive"><table class="table table-sm align-middle"><caption class="visually-hidden">Productos vendidos</caption><thead><tr><th scope="col">Producto</th><th scope="col" class="pf-num">Vendido</th><th scope="col" class="pf-num">Ya devuelto</th><th scope="col">A devolver</th><th scope="col">Destino</th></tr></thead><tbody>${filas}</tbody></table></div>`,
+    contenido: `${devuelto.error ? `<p class="alert alert-warning py-2" role="alert">${escapar(devuelto.error)} La columna «Ya devuelto» puede estar incompleta.</p>` : ''}<div class="table-responsive"><table class="table table-sm align-middle"><caption class="visually-hidden">Productos vendidos</caption><thead><tr><th scope="col">Producto</th><th scope="col" class="pf-num">Vendido</th><th scope="col" class="pf-num">Ya devuelto</th><th scope="col">A devolver</th><th scope="col">Destino</th></tr></thead><tbody>${filas}</tbody></table></div>`,
     validarExtra: (_, v) => {
       const errores = [];
       lineas.forEach((l, i) => {
@@ -108,8 +110,9 @@ export async function devolverAProveedor(ordenId) {
   const items = (orden?.items || []).filter((l) => num(l.recibido) > 0 && (l.lotes || []).length);
   // Disponible actual de cada lote de la orden.
   const disponibles = {};
+  let errorLotes = '';
   await Promise.all(items.map(async (l) => {
-    const lotes = extraerLista(await inventarioModel.lotes({ productoId: l.productoId, limit: 100 }).catch(() => []));
+    const lotes = extraerLista(await inventarioModel.lotes({ productoId: l.productoId, limit: 100 }).catch((e) => { errorLotes = e?.mensaje || 'No se pudo consultar el disponible de los lotes.'; return []; }));
     lotes.forEach((x) => { disponibles[x.id] = num(x.cantidadDisponible); });
   }));
   const opcionesLote = (productoId) => (items.find((l) => String(l.productoId) === String(productoId))?.lotes || [])
@@ -121,6 +124,7 @@ export async function devolverAProveedor(ordenId) {
   const r = await abrirDialogo({
     titulo: `Devolver al proveedor (orden ${ordenId})`, textoConfirmar: 'Registrar devolución',
     mensaje: 'Sale del stock al costo del lote y queda una nota de crédito a favor del gimnasio.',
+    ...(errorLotes ? { contenido: `<p class="alert alert-warning py-2 mb-0" role="alert">${escapar(errorLotes)} El disponible de los lotes puede no ser exacto.</p>` } : {}),
     campos: [
       { nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, opciones: [{ valor: '', texto: 'Selecciona un producto' }, ...items.map((l) => ({ valor: l.productoId, texto: `${l.producto || l.productoId} (recibido ${l.recibido})` }))] },
       { nombre: 'loteId', etiqueta: 'Lote', tipo: 'select', requerido: true, opciones: [{ valor: '', texto: 'Primero elige el producto' }] },

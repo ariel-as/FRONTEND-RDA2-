@@ -367,8 +367,9 @@ function enlazarEditor() {
 
 async function abrirEditor(rutina) {
   let base = rutina;
+  let errorDetalle = '';
   if (rutina?.id) {
-    const detalle = await rutinasModel.detalle(rutina.id).then((x) => x?.data ?? x).catch(() => null);
+    const detalle = await rutinasModel.detalle(rutina.id).then((x) => x?.data ?? x).catch((e) => { errorDetalle = e?.mensaje || 'No se pudo cargar el detalle de la rutina.'; return null; });
     base = { ...rutina, ...(detalle && typeof detalle === 'object' ? detalle : {}) };
   }
   const deFicha = !rutina || (ficha?.rutina && String(ficha.rutina.id) === String(rutina.id));
@@ -400,7 +401,7 @@ async function abrirEditor(rutina) {
       { nombre: 'fechaFin', etiqueta: 'Hasta', tipo: 'date', requerido: true, valor: String(base?.fechaFin || '').slice(0, 10) || fin, ayuda: fechaFinMax ? `No puede pasar del ${fechaTexto(fechaFinMax)}.` : '' },
       { nombre: 'detalle.nota', etiqueta: 'Nota general (opcional)', tipo: 'textarea', maxlength: 120, valor: (notaGeneral(base?.detalle) || base?.observaciones || '').slice(0, 120) }
     ],
-    contenido: '<div class="pf-editor-rutina" data-editor-rutina></div><p class="small mt-2 mb-0" data-estado-editor role="status" aria-live="polite"></p>',
+    contenido: `${errorDetalle ? `<p class="alert alert-warning py-2" role="alert">${escapar(errorDetalle)} Se muestran los datos de la lista; revisa los ejercicios antes de guardar.</p>` : ''}<div class="pf-editor-rutina" data-editor-rutina></div><p class="small mt-2 mb-0" data-estado-editor role="status" aria-live="polite"></p>`,
     textoConfirmar: rutina ? 'Guardar cambios' : 'Asignar rutina',
     ubicarCampo,
     alPreparar: (formulario) => {

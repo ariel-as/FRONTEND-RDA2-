@@ -175,7 +175,8 @@ export async function ofrecerFactura(origen) {
     alConfirmar: async (v) => { generada = await facturasModel.generar({ ...origen, ...(v.aQuien ? { clienteId: v.aQuien } : {}) }).then((r) => r?.data ?? r); return generada; }
   });
   if (!ok || !generada?.id) return null;
-  await mostrarFactura(generada.id).catch(() => {});
+  await mostrarFactura(generada.id).catch((error) => abrirDialogo({ titulo: 'Factura generada', soloCerrar: true,
+    contenido: `<p role="alert">La factura se generó, pero no se pudo mostrar; búscala en Facturas.${error?.mensaje ? ` (${escapar(error.mensaje)})` : ''}</p>` }));
   return 'Factura generada con número y clave del SRI (simulados).';
 }
 export { confirmarAccion };

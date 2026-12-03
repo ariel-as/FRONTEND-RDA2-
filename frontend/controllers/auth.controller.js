@@ -79,5 +79,10 @@ async function poblarNiveles(){
       }).join('');
       selectNivel.name = 'nivelId';
     }
-  } catch {}
+  } catch (error) {
+    // Sin niveles no se puede registrar: el aviso queda junto al campo.
+    let aviso = document.getElementById('nivel-carga');
+    if (!aviso) { aviso = document.createElement('p'); aviso.id = 'nivel-carga'; aviso.className = 'mt-1 text-sm text-red-700'; aviso.setAttribute('role', 'alert'); selectNivel.insertAdjacentElement('afterend', aviso); selectNivel.setAttribute('aria-describedby', [selectNivel.getAttribute('aria-describedby'), aviso.id].filter(Boolean).join(' ')); }
+    aviso.textContent = `No se pudieron cargar los niveles: ${error?.mensaje || 'intenta de nuevo más tarde'}.`;
+  }
 }

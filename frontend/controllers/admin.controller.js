@@ -205,7 +205,7 @@ export async function iniciarDashboard(){
     const [resumen, pedidos, respuestaAlertas] = await Promise.all([
       adminModel.resumen(),
       verPedidos ? adminModel.pedidos({limit:5}) : Promise.resolve([]),
-      inventarioModel.alertas().catch(() => null)
+      inventarioModel.alertas().catch((error) => ({ __error: error }))
     ]);
     const alertas = normalizarAlertas(respuestaAlertas);
     const map = {
@@ -226,6 +226,7 @@ export async function iniciarDashboard(){
     if (alertas.sinStock) partes.push(`${alertas.sinStock} ${alertas.sinStock === 1 ? 'producto' : 'productos'} sin stock o en stock mínimo`);
     const aviso = select('#mensaje-alertas-inventario');
     if (aviso) { aviso.textContent = partes.length ? `${partes.join(' · ')}.` : ''; aviso.hidden = !partes.length; }
+    if (aviso && respuestaAlertas?.__error) { aviso.textContent = `No se pudieron cargar las alertas: ${respuestaAlertas.__error.mensaje || 'intenta de nuevo más tarde'}.`; aviso.hidden = false; }
     const tbody = select('[data-tabla-pedidos-recientes]');
     const lista = pedidos?.data || pedidos?.pedidos || pedidos || [];
     if (tbody) tbody.innerHTML = lista.length ? lista.map(p=>`<tr><th scope="row">${escapar(p.id)}</th><td>${escapar(p.usuario?.login||p.userId||'')}</td><td>${escapar(new Date(p.createdAt||Date.now()).toLocaleDateString('es-EC'))}</td><td>${escapar(p.estadoNombre||p.estado||'')}</td><td>${formatearPrecio(p.total)}</td><td><a class="btn btn-sm btn-outline-primary" href="pedidos.html">Ver</a></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-body-secondary">No hay pedidos recientes.</td></tr>';

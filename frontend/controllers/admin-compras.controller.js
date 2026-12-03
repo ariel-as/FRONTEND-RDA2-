@@ -60,6 +60,8 @@ const camposCatalogo = (it = {}) => [
 ];
 const cuerpoCatalogo = (v, estadoItem) => ({ costoUnit: Number(v.costoUnit), ...(v.codigoProveedor?.trim() ? { codigoProveedor: v.codigoProveedor.trim() } : {}), ...(v.cantidadMinima ? { cantidadMinima: Number(v.cantidadMinima) } : {}), ...(estadoItem ? { estado: estadoItem } : {}) });
 
+// Si el catálogo no carga, el mensaje del servidor queda en la sección Proveedores.
+const avisarCatalogo = (error) => { const r = document.querySelector('#pantalla-proveedor [data-mensaje]'); if (!r) return; r.setAttribute('role', 'alert'); mostrarMensaje(r, error?.mensaje || 'No se pudieron cargar los productos que vende el proveedor.', 'error'); };
 async function abrirCatalogo(proveedor) {
   let items = extraer(await comprasModel.catalogo(proveedor.id));
   const gestionar = puede('compras:gestionar');
@@ -242,11 +244,11 @@ if (cuerpoProveedores && puede('compras')) {
     const b = e.target.closest('[data-catalogo-proveedor]');
     if (!b) return;
     const p = filasProveedor.find((x) => String(x.id) === b.dataset.catalogoProveedor);
-    abrirCatalogo({ id: b.dataset.catalogoProveedor, nombre: p?.nombre }).catch(() => {});
+    abrirCatalogo({ id: b.dataset.catalogoProveedor, nombre: p?.nombre }).catch(avisarCatalogo);
   });
 }
 const catalogoInicial = new URLSearchParams(location.search).get('catalogo');
 if (catalogoInicial && puede('compras') && document.body.dataset.sinAcceso !== 'true') {
   adminModel.tablaOpciones('proveedor').then((r) => extraer(r).find((x) => String(x.valor ?? x.id) === catalogoInicial)).catch(() => null)
-    .then((x) => abrirCatalogo({ id: catalogoInicial, nombre: x?.texto ?? x?.descripcion })).catch(() => {});
+    .then((x) => abrirCatalogo({ id: catalogoInicial, nombre: x?.texto ?? x?.descripcion })).catch(avisarCatalogo);
 }

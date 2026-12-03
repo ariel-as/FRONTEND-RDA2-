@@ -40,7 +40,9 @@ async function generarFacturaPase(pase, nodo) {
   if (!puede('facturas:generar')) { nodo.textContent = 'Tu rol no puede generar facturas.'; return; }
   try {
     const f = await facturasModel.generar({ entradaId: pase.id }).then((x) => x?.data ?? x);
-    if (f?.id) await mostrarFactura(f.id).catch(() => {});
+    let fallo = null;
+    if (f?.id) await mostrarFactura(f.id).catch((error) => { fallo = error; });
+    if (fallo) { nodo.setAttribute('role', 'alert'); nodo.textContent = `La factura se generó, pero no se pudo mostrar; búscala en Facturas.${fallo.mensaje ? ` (${fallo.mensaje})` : ''}`; return; }
     nodo.textContent = 'Factura generada con número y clave del SRI (simulados).';
   } catch (error) {
     nodo.textContent = error.mensaje || 'No se pudo generar la factura.';
