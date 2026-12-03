@@ -8,7 +8,11 @@ import { confirmarAccion } from './dialogo.controller.js';
 import { crearLista, formulario, enlazarBoton } from './lista-api.controller.js';
 
 const VER_COSTOS = puede(['inventario:gestionar', 'compras', 'reportes:todos']);
-const ESTADOS_LOTE = { D: 'Disponible', A: 'Activo', C: 'Caducado o dado de baja', B: 'Bloqueado' };
+const ESTADOS_LOTE = { D: 'Disponible', A: 'Agotado', C: 'Caducado, pendiente de baja', B: 'Bloqueado' };
+// C con unidades está pendiente de baja; sin unidades ya se dio de baja.
+const estadoLote = (l) => (l.estado === 'C' && !(Number(l.cantidadDisponible) > 0) ? estado({ C: 'Dado de baja' }, 'C') : estado(ESTADOS_LOTE, l.estado));
+// La caducidad se cumplió (la fecha ya pasó) y quedan unidades: se puede dar de baja, sea cual sea el estado.
+const puedeDarseDeBaja = (l) => Boolean(l.fechaCaducidad) && String(l.fechaCaducidad).slice(0, 10) < hoyIso() && Number(l.cantidadDisponible) > 0;
 const ESTADOS_PRODUCTO = { A: 'A la venta', P: 'Pendiente', I: 'Inactivo' };
 const listaDe = (respuesta) => (Array.isArray(respuesta) ? respuesta : (respuesta?.data ?? []));
 const s = (selector) => document.querySelector(selector);
@@ -123,7 +127,7 @@ function accionesLote(l) {
     l.estado !== 'C' && { texto: l.estado === 'B' ? 'Desbloquear' : 'Bloquear', permiso: 'inventario:gestionar', etiqueta: `${l.estado === 'B' ? 'Desbloquear' : 'Bloquear'} el lote ${l.id}`,
       ejecutar: async () => (await confirmarAccion({ titulo: `${l.estado === 'B' ? 'Desbloquear' : 'Bloquear'} lote ${l.id}`, mensaje: l.estado === 'B' ? 'El lote volverá a usarse en las ventas.' : 'El lote no se usará en las ventas mientras esté bloqueado.', textoConfirmar: l.estado === 'B' ? 'Desbloquear' : 'Bloquear', tono: 'primario',
         alConfirmar: () => inventarioModel.bloqueo(l.id, l.estado !== 'B') }) ? 'Estado del lote actualizado.' : null) },
-    l.estado !== 'C' && esAdm() && { texto: 'Dar de baja por caducidad', permiso: 'inventario:gestionar', tono: 'btn-outline-danger', etiqueta: `Dar de baja el lote ${l.id}`,
+    puedeDarseDeBaja(l) && esAdm() && { texto: 'Dar de baja por caducidad', permiso: 'inventario:gestionar', tono: 'btn-outline-danger', etiqueta: `Dar de baja el lote ${l.id}`,
       ejecutar: () => formulario({ titulo: `Dar de baja el lote ${l.id}`, mensaje: 'Se registra la salida en el kárdex. No se puede deshacer.', tono: 'peligro', textoConfirmar: 'Dar de baja',
         campos: [{ nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', requerido: true, maxlength: 200 }],
         alConfirmar: (v) => inventarioModel.baja(l.id, v.observacion.trim()), exito: 'Lote dado de baja por caducidad.' }) }
@@ -136,7 +140,7 @@ const lotes = crearLista({
   extraer: extraerLotes,
   vacio: 'No hay lotes con estos filtros',
   columnas: [['Lote', (l) => txt(l.id)], ['Producto', (l) => txt(l.producto?.nombre || l.producto || nombreProducto(l.productoId))], ['Tipo', (l) => txt(tipoInventarioTexto(l))], ['Ingreso', (l) => fecha(l.fechaIngreso)], ['Caducidad', (l) => caducidadHtml(l.fechaCaducidad)],
-    ['Situación', (l) => txt(l.fechaCaducidad ? situacionCaducidad(l.fechaCaducidad) : 'No caduca')], ['Disponible', (l) => txt(`${l.cantidadDisponible ?? ''} de ${l.cantidadInicial ?? ''}`)], ...(VER_COSTOS ? [['Costo unitario', (l) => dinero(l.costoUnit)]] : []), ['Estado', (l) => estado(ESTADOS_LOTE, l.estado)]],
+    ['Situación', (l) => txt(l.fechaCaducidad ? situacionCaducidad(l.fechaCaducidad) : 'No caduca')], ['Disponible', (l) => txt(`${l.cantidadDisponible ?? ''} de ${l.cantidadInicial ?? ''}`)], ...(VER_COSTOS ? [['Costo unitario', (l) => dinero(l.costoUnit)]] : []), ['Estado', (l) => estadoLote(l)]],
   acciones: accionesLote
 });
 
